@@ -12,7 +12,7 @@
 
 The source code for this lecture contains 6 files distributed in two packages. The **urium.parser** package contains the classes dedicated to developing the lexical analyzer. The **urium** package contains the **UriumCompiler** class, which in this case is limited to checking the operation of the lexical analyzer.
 
-* [Access to code](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture01/lecture01.rar)
+* [Access to code](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture01/Lecture01.rar)
 
 ## Deterministic Finite Automata
 
