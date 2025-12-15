@@ -173,3 +173,70 @@ When transforming the EBNF grammar of URIUM to a BNF grammar the result is the f
 | Literal ::= true | true |
 | Literal ::= false | false |
 | Reference ::= identifier | identifier |
+
+## Code to parse a symbol
+
+The parser contains a lexical analyzer (_lexer_) and references to the last recognized token (_prevToken_) and the next token to be recognized (_nextToken_). To recognize a token, the _match()_ method is used, which has the following definition:
+
+```
+    /**
+     * Consumes a token from the input stream
+     */
+    private void match(int kind) throws SintaxException 
+    {
+        if(nextToken.getKind() == kind) 
+        {
+            prevToken = nextToken;
+            nextToken = lexer.getNextToken();
+        }
+        else throw new SintaxException(nextToken,kind);
+    }
+```
+
+To recognize a non-terminal symbol described by several rules, the prediction sets of these rules must be taken into account. Let be a grammar containing a symbol A with three syntactic rules and their corresponding prediction sets:
+
+| Rule | Prediction set |
+|------|----------------|
+| A ::=  B  C  D | token1, token2, token3 |
+| A ::=  token7   E  token8   F | token7 |
+| A ::= G  token9 | token4, token5 |
+
+The method that parses symbol A studies the category of the next token, checks which prediction set it belongs to, and executes the corresponding rule. If the next token doesn't belong to any rule, a syntactical error is generated. 
+
+```
+    /**
+     * Parses the <A> symbol
+     * 
+     * <A> ::= <B>  <C>  <D>
+     * <A> ::= TOKEN7  <E>  TOKEN8  <F>
+     * <A> ::= <G> TOKEN9
+     */
+    private void parseA() throws SintaxException
+    {
+        int[] expected = { TOKEN1, TOKEN2, TOKEN3, TOKEN7, TOKEN4, TOKEN5 };
+        switch(nextToken.getKind()) 
+        {
+        case TOKEN1:
+        case TOKEN2:
+        case TOKEN3:
+            parseB();
+            parseC();
+            parseD();
+            break;
+        case TOKEN7:
+            match(TOKEN7);
+            parseE();
+            match(TOKEN8);
+            parseF();
+            break;
+        case TOKEN4:
+        case TOKEN5:
+            parseG();
+            match(TOKEN9);
+            break;
+        default:
+            throw new SintaxException(nextToken,expected);
+        }
+    }    
+
+```
