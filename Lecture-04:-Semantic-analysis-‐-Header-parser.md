@@ -97,3 +97,36 @@ The BNF grammar that describes the header of URIUM files is as follows:
 * ProcedureBody  ::= **lbrace** StatementList **rbrace**
 
 The **urium.parser.UriumHeaderParser** class performs not only syntactical analysis but also semantic analysis. This means that at the same time as the syntactical analysis is performed, the analysis functions generate the abstract syntax tree structures that represent the analyzed library. This requires including a series of functions that perform semantic verifications and semantic actions.
+
+* _**boolean verifyLibraryName(Token, String, LibraryDeclaration)**_: Checks that the library name corresponds to the source file name.
+* _**boolean verifyNonDuplicatedProcedure(Token, Procedure, LibraryDeclaration)**_: Checks that a certain procedure has not been previously defined, that is, that procedures with the same names and data types are not repeated.
+* _**boolean verifyNonDuplicatedArgument(Token, Function)**_: Checks that arguments with the same name are not repeated in a procedure.
+* _**void actionLibraryProcedure(int, Token, Vector\<Variable\> , LibraryDeclaration)**_: Semantic action that creates a procedure within a library.
+* _**void actionAddArgument(DataType , Token, Vector\<Variable\>)**_: Semantic action that adds an argument to an argument list .
+
+To perform semantic analysis, it is necessary to modify the methods associated with each symbol to add semantic checks and actions and to return the corresponding data. The different analysis functions are described below:
+
+* _**LibraryDeclaration parseCompilationUnit(String)**_: Parses the initial symbol. Returns the **LibraryDeclaration** object describing the parsed library as a synthesized attribute. The argument is used to check that the library name matches the parsed file name. .
+* _**void parseImportClauseList(LibraryDeclaration)**_: Parses the list of imported libraries and adds them to the **LibraryDeclaration** object that describes the library being parsed .
+* _**void parseImportClause(LibraryDeclaration)**_: Parses an import clause and adds the name of the imported library to the library being parsed.
+* _**String parseContinueImportName(String)**_: Libraries in URIUM have compound names, consisting of identifiers separated by dots. This symbol receives a compound name and appends successive "dot ids," returning the full name.
+* _**String parseImportAlias()**_: Gets the alias assigned to an imported library (or returns null if no alias is assigned).
+* _**void parseUriumDecl(LibraryDeclaration)**_: Parses the declaration of a regular library or a native library and inserts the parsed information into the **LibraryDeclaration** object used as an argument.
+* _**void parseLibraryDecl(LibraryDeclaration)**_: Parses the declaration of a regular library.
+* _**String parseContinueLibraryName(String)**_: Receives a compound library name and appends successive "dot ids," returning the full name.
+* _**void parseProcedureList(LibraryDeclaration)**_:  Parses a list of procedures of a regular library and adds them to the **LibraryDeclaration** object.
+* _**void parseProcedureDecl(LibraryDeclaration)**_: Parses a procedure defined in a regular library and executes the semantic action _actionLibraryProcedure()_ to create a Procedure object and add it to the **LibraryDeclaration** object (which receives it as an inherited attribute).
+* _**void parseNativeDecl(LibraryDeclaration)**_: Parses the declaration of a native library.
+* _**String parseContinueNativeName(String)**_: Receives a compound library name and appends successive "dot ids," returning the full name.
+* _**void parseNativeProcedureList(LibraryDeclaration)**_: Parses a list of procedures of a native library and adds them to the **LibraryDeclaration** object.
+* _**void parseNativeProcedureDecl(LibraryDeclaration)**_: Parses a procedure defined in the native library and executes the semantic action _actionLibraryProcedure()_ to create a Procedure object and add it to the **LibraryDeclaration** object (which receives it as an inherited attribute).
+* _**int parseAccess()**_: Parses the Access symbol. Generates the code corresponding to the access type found as a synthesized attribute: Access.PUBLIC_ACCESS or Access.PRIVATE_ACCESS.
+* _**Vector\<Variable\> parseArgumentDecl()**_: Parses the arguments of a procedure. Generates, as a synthesized attribute, a vector of **Variable** objects that describes the arguments of the analyzed procedure.
+* _**Vector\<Variable\> parseArgumentList()**_: Parses the list of arguments of a procedure. Generates, as a synthesized attribute, a vector of Variable objects that describes the arguments of the analyzed procedure.
+* _**void parseContinueArgumentList(Vector\<Variable\>)**_: Receives as input a list of variables and stores in it the rest of the arguments of the procedure being analyzed.
+* _**void parseArgument(Vector\<Variable\>)**_: Parses a procedure argument. To do this, it gathers information about the argument's data type and identifier and executes the semantic action _actionAddArgument()_. This action checks that the identifier is not duplicated and constructs and adds a **Variable** object with the description of the parsed argument.
+* _**DataType parseArgumentType()**_: Parses the data type of a procedure. Returns a **DataType** object as a synthesized attribute.
+* _**DataType parseType()**_: Parses a basic data type. Returns the data type as a synthesized attribute.
+* _**void parseProcedureBody()**_: Parses the body of a procedure. The header parser doesn't perform any semantic action at this point, so the function simply iterates through a block of statements, counting the open and closed braces to detect the end of the statement block.
+
+
