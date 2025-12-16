@@ -129,4 +129,41 @@ To perform semantic analysis, it is necessary to modify the methods associated w
 * _**DataType parseType()**_: Parses a basic data type. Returns the data type as a synthesized attribute.
 * _**void parseProcedureBody()**_: Parses the body of a procedure. The header parser doesn't perform any semantic action at this point, so the function simply iterates through a block of statements, counting the open and closed braces to detect the end of the statement block.
 
+## The urium.UriumCompilerOptions class
 
+Until now, the URIUM compiler was limited to analyzing a single source file. At this point, the compiler has been modified to analyze all source files included in an application. These source files correspond to the libraries imported directly and indirectly from the _Main.ur_ file. To locate these files, the compiler will allow you to specify the working directory and the include directories as call arguments.
+
+The **urium.UriumCompilerOptions** class is used to parse compiler call arguments and store the entered options. The contents of this class are as follows.
+
+* _**File workingdir**_: This is the field where the working directory is stored, that is, the directory where the _Main.ur_ file is located.
+* _**Vector\<File\> includeDir**_: This is the field where the list of include directories is stored, that is, the directories in which the source files of the imported libraries will be searched (in addition to the working directory).
+* _**UriumCompilerOptions(String\[\] args)**_: Constructor of the class that uses the arguments of the compiler call as parameters.
+* _**File getWorkingDir()**_: Method that returns the path of the working directory.
+* _**void addIncludeDir(File f)**_: Method that adds a directory to the include directory list.
+* _**File getSourceFile(String name)**_: Method that obtains the source file associated with a library. This method searches for the source file in the optional directories. The search uses the full library name to verify the path to the source file. For example, the **urium.Console** library must be located in the path "_urium/Console.ur_".
+
+The **urium.UriumCompiler** class has been modified to parse the headers of all application source files and store them in the symbol table. Two new methods have been added to this effect:
+
+* _**LibraryDeclaration execHeaderParser(UriumCompilerOptions options, String filename)**_: This method finds a source file and applies the header parser to it to generate the corresponding **LibraryDeclaration** object.
+* _**SymbolTable parseHeaders(UriumCompilerOptions options)**_: This method analyzes the '_Main.ur_' file and all the libraries imported into the application, storing all the **LibraryDeclaration** objects obtained by the header parser in the symbol table.
+
+## Native libraries
+
+To facilitate programming in URIUM, some basic libraries have been developed and distributed with the compiler. These libraries are native because they require operating system calls. This means that the URIUM compiler will not generate the object code for these libraries; this object code must be generated manually.
+
+The **urium.Console** class contains a set of procedures dedicated to accessing the text console. This allows you to include input/output procedures in applications written in URIUM.
+
+* _**print(char c)**_: Writes a character to the console.
+* _**print(int i)**_: Writes an integer to the console.
+* _**printBits(int i)**_: Writes an integer to the console in binary format.
+* _**printHex(int i)**_: Writes an integer to the console in hexadecimal format.
+* _**readInt(out int i)**_: Reads an integer from the console.
+* _**readChar(out char c)**_: Read a character from the console.
+
+The **urium.Program** class contains procedures dedicated to accessing the call arguments of applications written in URIUM. It also contains the _exit()_ procedure for terminating an application with a specific code.
+
+* _**getArgCount(out int argc)**_: Gets the number of arguments.
+* _**getArgLength(int index, out int length)**_: Gets the length of the i-th argument. Returns -1 if it does not exist.
+* _**getIntArg(int index, out int arg)**_: Gets the i-th argument as an integer. Returns -1 if it does not exist or is not a number.
+* _**getCharArg(int index, int pos, out char arg)**_: Gets the j-th character of the i-th argument. Returns '\0' if it does not exist.
+* _**exit(int code)**_: Ends the program execution.
