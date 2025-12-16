@@ -167,3 +167,68 @@ The **urium.Program** class contains procedures dedicated to accessing the call 
 * _**getIntArg(int index, out int arg)**_: Gets the i-th argument as an integer. Returns -1 if it does not exist or is not a number.
 * _**getCharArg(int index, int pos, out char arg)**_: Gets the j-th character of the i-th argument. Returns '\0' if it does not exist.
 * _**exit(int code)**_: Ends the program execution.
+
+## Examples
+
+The source code for this lecture includes the '_examples_' directory with several examples of applications programmed in URIUM. The '_Compilation\_scripts_' subdirectory includes the compiler ('_uriumc.jar_') and a script file ('_compile.bat_') with the execution command. To run the compilation, copy these two files to the application directory and run the script. The script file has been adapted to add the include directory.
+
+```
+java -jar uriumc.jar -I ../include
+```
+
+To test error detection, the directory '_0.1\_3+2\_with\_errors_' has been included with a version of the '3+2' example that includes three semantic errors. The code in the '_Main.ur_' file in this directory is as follows.
+
+```
+import urium.Console as Console;
+
+/**
+* Application that shows the result of a sum
+*/
+library Mainn { // ERROR: Incorrect library name
+
+  /**
+   * Application start procedure
+   */
+  public proc main() {
+    int a=3;
+    int b=2;
+    int c;
+    sum(a, b, out c);
+
+    Console.print(a);
+    Console.print(' ');
+    Console.print('+');
+    Console.print(' ');
+    Console.print(b);
+    Console.print(' ');
+    Console.print('=');
+    Console.print(' ');
+    Console.print(c);
+  }
+
+  /**
+   * Computes the sum of the first two arguments on the third argument
+   */
+  private proc sum(int a, int a, out int c) { // ERROR: Duplicated argument
+    c = a + b;
+  }
+
+  /**
+   * Duplicated procedure
+   */
+  private proc main() { // ERROR: Duplicated procedure
+  }
+}        
+```
+
+The compiler generates the file '_UriumCompilationErrors.txt_' with the following content:
+
+```
+[File Main.ur] 3 errors found:
+Parse exception at row 6, column 8.
+  Library name does not corresponds to file name.
+Parse exception at row 31, column 30.
+  Duplicate argument.
+Parse exception at row 38, column 15.
+  Duplicate procedure.
+```
