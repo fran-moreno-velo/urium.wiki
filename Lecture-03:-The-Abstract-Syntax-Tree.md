@@ -26,6 +26,76 @@ The aim of the URIUM compiler's parsing phase is to read a source file and gener
 
 * **urium.ast.struct**: It is the package to which the classes that describe the high-level components of the URIUM language (libraries, procedures, etc.) belong.
 
+## The urium.ast package
+
+The **urium.ast** package contains classes dedicated to describing the URIUM language's type system. The package consists of one interface and two classes.
+
+* **urium.ast.Access**: It is an interface that defines the constants used to describe the two types of access included in the language: _public_ and _private_.
+
+* **urium.ast.Type**: It is a class that describes the data types included in the URIUM language. The class also defines the constants used to identify the types, as well as a set of predefined objects to represent these data types (_int_, _char_, _boolean_, _out_ _int_, _out_ _char_, _out_ _boolean_).
+
+* **urium.ast.TypeSystem**: This is the class that develops the methods associated with the language's type system. The methods defined in this class are as follows:
+
+   * _**boolean isInteger(DataType type)**_: Checks that a data type is an integer.
+   * _**boolean isBoolean(DataType type)**_: Checks that a data type is a boolean.
+   * _**boolean isChar(DataType type)**_: Checks that a data type is a character.
+   * _**boolean isNumeric(DataType type)**_:Checks that a data type is numeric.
+   * _**boolean isOrderable(DataType type1, DataType type2)**_: Checks that two data types can be sorted with '>' or '<'.
+   * _**boolean isComparable(DataType type1, DataType type2)**_: Checks that two data types can be compared with '=' o '!='.
+   * _**boolean isAssignable(DataType type1, DataType type2)**_: Tests whether a value of data type '_type2_' can be assigned to a variable of data type '_type1_'.
+   * _**boolean isReference(DataType type)**_: Checks that a data type is a reference.
+   * _**DataType getReference(DataType type)**_: Gets the reference type corresponding to a basic type.
+   * _**int getNumberOfBytes(DataType type)**_: Gets the size (in bytes) of the data type.
+
+## The urium.ast.struct package
+
+The **urium.ast.struct** package contains classes dedicated to describing the high-level components (libraries, procedures) of the URIUM language. The package consists of four classes.
+
+* **urium.ast.struct.LibraryDeclaration**: It is the class that contains all the information collected from a source file; that is, it constitutes the root of the abstract syntax tree to be built. It consists of the following components:
+
+   * _**name**_: This is the full name of the library, including the path to the library's source file. For example, the library described in the file '_urium/Console.ur_' is described by the name "_urium.Console_".
+   * _**imported**_: It is a hashtable with the names of the different libraries imported in the file and their aliases.
+   * _**procedures**_: It is a vector that stores the list of descriptions of the procedures defined in the library.
+   * _**isNative**_: It is a flag to indicate that it is a native library, that is, its object code has already been generated and should not be recompiled.
+
+    The different methods of the class are limited to accessing and editing these fields.
+
+* **urium.ast.struct.Procedure**: Describes a procedure defined within a library. It contains the following fields::
+
+   * _**libname**_: It is the name of the library to which the procedure belongs.
+   * _**name**_: It is the name of the procedure.
+   * _**access**_: It is the type of access to the procedure (_public_ or _private_).
+   * _**argument**_: Contains the list of arguments for the procedure call. Each argument is an object of the **Variable** class.
+   * _**localVar**_: Contains the list of local variables defined in the procedure body. Each variable is an object of the **Variable** class.
+   * _**body**_: Contains the procedure's statement block. It is an object of the **urium.ast.statement.BlockStatement** class.
+
+   Most of the class's methods are dedicated to accessing and editing these fields. Listed below are some methods with different functionality.
+
+   * _**int[] getArgumtentTypes()**_: Gets the list of argument types. Used to verify that no two procedures have the same name and the same argument types.
+   * _**boolean match(String, int[])**_: Checks if the procedure corresponds to that name and those argument types.
+
+* **urium.ast.struct.Variable**: Contains the description of a local variable or a procedure argument. The fields of the class are as follows:
+
+   * _**name**_: Variable name.
+   * _**type**_: Data type of the variable.
+
+* **urium.ast.struct.SymbolTable**: This is the class that develops the compiler's symbol table. The symbol table contains the set of libraries analyzed by the compiler and is responsible for identifying the library and the procedure being analyzed at any given time. For this procedure, the symbol table constructs a stack of variable declaration scopes. When an instruction in the active procedure opens a new declaration scope (for example, a block of instructions in a while statement), a new scope is stacked in this class. Scopes are represented by hash tables that store variable names and references to the associated Variable objects. The methods defined in this class are as follows:
+
+   * _**void addLibrary(LibraryDeclaration lib)**_: Adds a library to the symbol table.
+   * _**LibraryDeclaration getLibrary(String libname)**_: Search the symbol table for a library with the given name.
+   * _**LibraryDeclaration getActiveLibrary()**_: Gets the active library, that is, the library that is currently being analyzed.
+   * _**void setActiveLibrary(String libname)**_: Sets the active library.
+   * _**LibraryDeclaration[] getLibraries()**_: Gets the list of libraries as an array.
+   * _**Procedure getActiveProcedure()**_: Gets the active procedure, that is, the procedure that is currently being analyzed.
+   * _**void setActiveProcedure(String name, int[] type)**_: Sets the active procedure.
+   * _**void createScope()**_: Creates a new scope (a hash table) and stores it at the top of the stack.
+   * _**void deleteScope()**_: Removes the scope stored at the top of the stack.
+   * _**void addLocalVariable(Variable var)**_: Adds a variable declaration to the active procedure and stores it in the top-of-stack scope.
+   * _**void addArgument(Variable var)**_: Adds an argument to the active procedure and stores it in the top-of-stack scope.
+   * _**Variable getVariable(String name)**_: Searches for a variable with the given name in all stack scopes.
+   * _**Variable getVariableInScope(String name)**_: Searches for a variable with the given name in the top-of-stack scope.
+
+
 
 
 
