@@ -27,3 +27,73 @@ The second pass is performed with the **UriumBodyParser** parser, which will be 
 
 The result of the two passes is a symbol table where the **urium.ast.struct.LibraryDeclaration** objects contain all the information for the input URIUM files.
 
+## The urium.parser.SemanticException class
+
+The **urium.parser.SemanticException** class describes semantic errors. The URIUM compiler defines a total of 11 different semantic errors, identified by 11 constants. These errors are as follows:
+
+* LIBRARY_NAME_EXCEPTION: This error is generated when the name of a library does not match the name of its source file.
+
+* DUPLICATE_PROCEDURE_EXCEPTION: Error generated if two procedures with the same names and argument types are defined in a library.
+
+* DUPLICATE_ARGUMENT_EXCEPTION: Error that occurs if two arguments with the same name are declared in a procedure.
+
+* DUPLICATE_VARIABLE_EXCEPTION: Error that occurs if two variables with the same name are declared in a procedure in the same scope.
+
+* UNKNOWN_LIBRARY_EXCEPTION: This error is generated if you try to import a non-existent library or try to use a library that has not been previously imported.
+
+* UNKNOWN_PROCEDURE_EXCEPTION: Error that occurs when attempting to execute a nonexistent procedure. The reference to a procedure must match both the name and the data types used in the call.
+
+* UNKNOWN_VARIABLE_EXCEPTION: Error thrown when trying to reference a non-existent variable in an expression.
+
+* INVALID_CONDITION_EXCEPTION: Error occurs when the data type of the condition of an if or while statement is not a boolean.
+
+* TYPE_MISMATCH_EXCEPTION: Error that is thrown when incorrect data types are used in an operation or when in an assignment the data type of the expression does not match the variable to be assigned.
+
+* NUMBER_FORMAT_EXCEPTION: Error generated when a numeric literal is out of range.
+
+* UNREACHABLE_CODE_EXCEPTION: Error that occurs in a statement block when a statement appears after an endp statement.
+
+## The urium.parser.UriumHeaderParser class
+
+The **urium.parser.UriumHeaderParser** class develops a recursive descent parser similar to the one presented in Lecture02, but limited to language header information. To do this, it replaces the parsing of the _ProcedureBody_ symbol with a method that reads a block of code enclosed in curly braces.
+
+The BNF grammar that describes the header of URIUM files is as follows:
+
+* CompilationUnit  ::=  ImportClauseList  UriumDecl
+* ImportClauseList  ::=  ImportClause  ImportClauseList
+* ImportClauseList  ::=  **lambda**
+* ImportClause  ::=  **import**  **identifier**  ContinueImportName  ImportAlias  **semicolon**
+* ContinueImportName ::= **dot**  **identifier**  ContinueImportName
+* ContinueImportName ::= **lambda**
+* ImportAlias ::= **as**  **identifier**
+* Importalias ::= **lambda**
+* UriumDecl ::= LibraryDecl
+* UriumDecl ::= NativeDecl
+* LibraryDecl  ::=  **library**  **identifier** ContinuLibraryName  **lbrace**  ProcedureList  **rbrace**
+* ContinueLibraryName ::= **dot**  **identifier** ContinuLibraryName
+* ContinueLibraryName ::= **lambda**
+* ProcedureList  ::=  ProcedureDecl  ProcedureList
+* ProcedureList  ::=  **lambda**
+* NativeDecl ::= **native**  **identifier**  ContinueNativeName  **lbrace**  NativeProcedureList  **rbrace**
+* ContinueNativeName ::= **dot**  **identifier**  ContinueNativeName
+* ContinueNativeName ::= **lambda**
+* NativeProcedureList ::= NativeProcedureDecl  NativeProcedureList
+* NativeProcedureList ::= **lambda**
+* ProcedureDecl  ::=  Access   **proc**   **identifier**   ArgumentDecl   ProcedureBody
+* NativeProcedureDecl ::= Access **proc**  **identifier**  ArgumentDecl  **semicolon**
+* Access ::= **public** 
+* Access ::=  **private** 
+* ArgumentDecl  ::=  **lparen**  ArgumentList  **rparen**
+* ArgumentList  ::=  Argument  ContinueArgumentList
+* ArgumentList  ::=  **lambda**
+* ContinueArgumentList  ::=  **comma**  Argument  ContinueArgumentList
+* ContinueArguments  ::=  **lambda**
+* Argument  ::=  ArgumentType  **identifier**
+* ArgumentType ::= **out** Type
+* ArgumentType ::= Type
+* Type ::= **int**
+* Type  ::=  **char**
+* Type  ::=  **boolean**
+* ProcedureBody  ::= **lbrace** StatementList **rbrace**
+
+The **urium.parser.UriumHeaderParser** class performs not only syntactical analysis but also semantic analysis. This means that at the same time as the syntactical analysis is performed, the analysis functions generate the abstract syntax tree structures that represent the analyzed library. This requires including a series of functions that perform semantic verifications and semantic actions.
