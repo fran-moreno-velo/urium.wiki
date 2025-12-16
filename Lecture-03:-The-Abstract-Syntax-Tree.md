@@ -138,7 +138,43 @@ The **urium.ast.statement** package contains classes that describe the various s
 
    The most important method is _addStatement(Statement)_, which adds a new statement to the block and updates the returns flag. The _returns()_ method gets the value of the flag.
 
+## The urium.ast.expression package
 
+The **urium.ast.expression** package contains classes that describe the different types of expressions supported by the URIUM language. These expressions are used as the right-hand side of assignments, as arguments in procedure calls, and as conditions in _if_ and _while_ statements. The package contents are as follows:
 
+* **urium.ast.expression.Expression**: This is an abstract class that serves as a superclass for all classes that describe expressions. Its only field is _type_, which contains the data type of the expression.
+
+* **urium.ast.expression.OperatorExpression**: It is an abstract class that encapsulates all expressions that represent an operation on other expressions. This class is developed by the **BinaryExpression** and **UnaryExpression** subclasses.
+
+* **urium.ast.expression.LiteralExpression**: It is the abstract class that encapsulates all expressions that represent a literal value. This class is developed by the subclasses **BooleanLiteralExpression**, **CharLiteralExpression**, and **IntegerLiteralExpression**.
+
+* **urium.ast.expression.ReferenceExpression**: It is an abstract class that encapsulates all expressions that represent a reference to a variable.
+
+* **urium.ast.expression.BinaryExpression**: This class describes binary expressions, that is, expressions consisting of one operator and two operands. The class defines a series of constants to identify the different binary operators in the URIUM language: logical operators (AND and OR), arithmetic operators (PLUS, MINUS, PROD, DIV, and MOD), and comparison operators (EQ, NEQ, GT, GE, LT, and LE). The components of the class are as follows:
+
+   * _**op**_: Binary operator code. Its value must be one of the constants defined in the class.
+   * _**left**_: Left-hand operand of the expression. It is a reference to an **Expression** object.
+   * _**right**_: The right-hand operand of the expression. It is a reference to an **Expression** object.
+
+   The class's methods are the getters for these fields. The data type of the expression is passed in the constructor.
+
+* **urium.ast.expression.UnaryExpression**: This class describes unary expressions, that is, expressions consisting of an operator and a single operand. The class defines a series of constants to identify the different unary operators in the URIUM language: the logical negation operator (NOT) and the unary arithmetic operators (PLUS and MINUS). It also includes a constant (NONE) to indicate that no unary operator is applied to the operand. The components of the class are as follows:
+
+   * _**op**_: Unary operator code. Its value must be one of the constants defined in the class.
+   * _**exp**_: Operand of the expression. It is a reference to an **Expression** object.
+
+   The class's methods are the getters for these fields. The data type of the expression is passed in the constructor.
+
+* **urium.ast.expression.BooleanLiteralExpression**: This class describes a boolean literal, that is, it represents the constants _true_ and _false_. Its only field is value, which stores the literal's value, and its only method is this field's getter. The class contains two constructors that allow the literal to be constructed by parsing the lexeme (the strings "_true_" and "_false_") or directly from the value. The data type of the expression is _boolean_.
+
+* **urium.ast.expression.CharLiteralExpression**: This is the class dedicated to representing character literals. Its only field is _value_, which stores the value of the literal. The class contains two constructors: one based directly on the literal's value and another based on the lexeme. To parse the lexeme, the private method _getCharFromString(String)_ is used, which analyzes the different ways of representing a character literal defined in the URIUM language: editable characters (for example, '_a_'), non-editable characters described with the backslash (for example, '_\n_'), characters described in octal format (for example, '\071'), and characters described in Unicode format (for example, '\u007A'). The data type of the expression is _char_.
+
+* **urium.ast.expression.IntegerLiteralExpression**: Describes integer literals. Its only field is value, which stores the literal's value, and its only method is _getValue()_, which returns the value of that field. Constructors allow objects to be created from the lexeme (e.g., "325") or directly from the value. The data type of the expression is _int_.
+
+* **urium.ast.expression.CallParameters**: It is the only class in the package that is not a subclass of **Expression**. It describes the arguments to a procedure call, that is, the list of expressions used in the call definition. Its only field is _parameter_, which contains a list of expressions. The class's methods allow you to add expressions to the list ( _addParameter()_ ), get the list ( _getParameters()_ ), and get the data types of the expressions ( _getTypes()_ ). The latter method is used to locate the procedure version by considering the data types of the call. (The URIUM language supports procedure overloading, that is, defining procedures with the same name that differ in the data types of their arguments.)
+
+* **urium.ast.expression.VariableExpression**: Describes an expression formed by referencing a local variable or a method argument. Its only field is _var_, which stores the reference to the **Variable** object that describes the variable. The data type of the expression corresponds to the data type of the variable.
+
+* **urium.ast.expression.OutVariableExpression**: Describes an expression formed by referencing a variable used as an output argument in a call. That is, the address of the variable is passed in the call so that the called procedure can modify the value of the referenced variable. Its only field is _var_, which stores the reference to the **Variable** object that describes the variable. The data type of the expression is a reference to the data type of the variable.
 
 
