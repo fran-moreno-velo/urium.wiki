@@ -95,6 +95,48 @@ The **urium.ast.struct** package contains classes dedicated to describing the hi
    * _**Variable getVariable(String name)**_: Searches for a variable with the given name in all stack scopes.
    * _**Variable getVariableInScope(String name)**_: Searches for a variable with the given name in the top-of-stack scope.
 
+## The urium.ast.statement package
+
+The **urium.ast.statement** package contains classes that describe the various statements in the URIUM language. The package contents are as follows:
+
+* **urium.ast.statement.Statement**: This is an abstract class that serves as a superclass for any class that defines an statement. The class only contains the abstract method _returns()_, which must verify whether the statement always reaches an _endp_ (_end-procedure_) or not (statements that always reach an _endp_ are the _endp_ statement itself, a block of statements that finish in an _endp_, and an _if-else_ statement where both options always reach an _endp_).
+
+* **urium.ast.statement.IfStatement**: This is the class that describes an _if_ statement. Its fields are as follows:
+
+   * _**condition**_: Describes the condition of the if statement. It is a reference to an **Expression** object. It must be of boolean type.
+   * _**thenInst**_: Describes the statement to execute when the condition is true. It is a reference to a **Statement** object.
+   * _**elseInst**_: Describes the statement to execute when the condition is false. It is a reference to a **Statement** object. If the statement does not have an _else_ clause, the field must have a null reference.
+
+   The class's methods are limited to assigning and accessing the values ​​of these fields. The _returns()_ method returns _true_ if the _thenInst_ and _elseInst_ statements reach an _endp_.
+
+* **urium.ast.statement.WhileStatement**: This is the class that describes a _while_ statement. It consists of the following fields:
+
+   * _**condition**_: Describes the loop's control condition. It is a reference to a **Expression** object of boolean type.
+   * _**body**_: Describes the body of the loop. It is a reference to a **Statement** object.
+
+   The methods are limited to accessing and editing field values. The _returns()_ method always returns _false_.
+
+* **urium.ast.statement.EndpStatement**: Describes an _endp_ statement that indicates the end of the procedure. It does not contain any fields. The _returns()_ method always returns _true_.
+
+* **urium.ast.statement.AssignStatement**: This is the class that describes an assignment statement. Its fields are:
+
+   * _**lefthand**_: Contains the reference to the variable that appears on the left side of the assignment. It is an object of the **Variable** class.
+   * _**expression**_: Represents the right-hand side of the assignment, that is, the expression that calculates the value to be assigned. It is a reference to an object of the **Expression** class. The type of the expression must match the type of the variable.
+
+   The _returns()_ method always returns _false_. The other methods simply retrieve and assign field values.
+
+* **urium.ast.statement.CallStatement**: Describes a procedure call statement. It consists of the following fields.
+
+   * _**procedure**_: Contains the reference to the procedure to call.
+   * _**library**_: Contains the reference to the library to which the procedure belongs
+   * _**call**_: This is the list of expressions to be used as arguments to the call.
+
+* **urium.ast.statement.BlockStatement**: It is a class that describes a block of statements. It is often used as the body of _if_ and _while_ statements. Its fields are:
+
+   * _**list**_: Contains the list of statements in the block, that is, the list of **Statement** objects.
+   * _**returns**_: It is a flag that indicates whether the statement block always reaches an _endp_. This flag is updated every time a new statement is added to the block.
+
+   The most important method is _addStatement(Statement)_, which adds a new statement to the block and updates the returns flag. The _returns()_ method gets the value of the flag.
 
 
 
