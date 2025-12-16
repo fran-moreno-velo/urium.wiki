@@ -1,7 +1,7 @@
 # Contents
 ### Lecture 00: Presentation
 ### [Lecture 01: Lexical analyzer](https://github.com/fran-moreno-velo/urium/wiki/Lecture-01:-Lexical-analyzer)
-### Lecture 02: Syntactic analyzer
+### [Lecture 02: Syntactic analyzer](https://github.com/fran-moreno-velo/urium/wiki/Lecture-02:-Syntactic-analyzer)
 ### Lecture 03: The Abstract Syntax Tree
 ### Lecture 04: Semantic analysis - Header parser
 ### Lecture 05: Semantic analysis - Body parser
