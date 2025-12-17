@@ -191,3 +191,71 @@ Considering the above process, most symbols in the grammar will use the **Symbol
 * _**Literal**_: It recognizes a literal, that is, a constant value of a certain data type. It receives the symbol table as an inherited attribute and generates an **Expression** object as a synthesized attribute. If it recognizes an integer literal, it constructs the synthesized attribute using the semantic action _actionIntegerLiteral()_. If it is a character or **Boolean** literal, the corresponding **CharLiteralExpression** or **BooleanLiteralExpression** object is created directly.
 
 * _**Reference**_: Recognizes a reference to a variable. It receives the symbol table as an inherited attribute and uses the semantic action _actionReferenceExpression()_ to generate a **VariableExpression** object, which it returns as a synthesized attribute.
+
+## Examples
+
+The source code for this lecture includes the '_examples_' directory with several examples of applications programmed in URIUM. The '_Compilation\_scripts_' subdirectory includes the compiler ('_urimc.jar_') and a script file ('_compile.bat_') with the execution command. To run the compilation, copy these two files to the application directory and run the script.
+
+To test error handling, the directory '_0.1\_3+2\_with\_errors_' has been included with a version of the '3+2' example that includes several semantic exceptions. The code in the '_Main.ur_' file in this directory is as follows.
+
+```
+import urium.Console as Console;
+
+/**
+ * Application that shows the result of a sum
+ */
+library Main {
+
+  /**
+   * Application start procedure
+   */
+  public proc main() {
+    int a=3;
+    int b=2;
+    int c = a + b;
+    
+    Consolee.print(a);   // ERROR: Unknown library
+    Console.println();   // ERROR: Unknown procedure  
+    c = a + d;           // ERROR: Unknown variable
+    int cond = a < b;    // ERROR: Type mismatch
+    if( cond ) {         // ERROR: Invalid condition
+       Console.print(a);
+    }
+    int d = 12345678901234567890; // ERROR: Number out of range
+
+    Console.print(a);   
+    Console.print(' ');
+    Console.print('+');
+    Console.print(' ');
+    Console.print(b);
+    Console.print(' ');
+    Console.print('=');
+    Console.print(' ');
+    Console.print(c);
+
+    endp;
+    Console.print('\n');  // ERROR: Unreacheable code
+  }
+
+}
+```
+
+The compiler generates the file '_UriumCompilationErrors.txt_' with the following content:
+
+```
+[File Main.ur] 7 errors found:
+Parse exception at row 17, column 4.
+  Unknown library.
+Parse exception at row 18, column 4.
+  Unknown procedure.
+Parse exception at row 19, column 12.
+  Unknown variable.
+Parse exception at row 20, column 8.
+  Type mismatch.
+Parse exception at row 21, column 6.
+  Non-boolean expression.
+Parse exception at row 24, column 12.
+  Invalid literal value.
+Parse exception at row 37, column 23.
+  Unreachable code.
+```
