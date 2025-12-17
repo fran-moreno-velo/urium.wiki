@@ -118,3 +118,46 @@ The URIUM compiler uses its own intermediate code consisting of a total of 24 in
 
     Describes an instruction that obtains a reference (the address) to a variable. The _target_ field contains the destination variable. The _source1_ field contains the variable to be referenced.
 
+## Classes used to represent intermediate code
+
+The **urium.code** package contains the following classes dedicated to representing instructions in intermediate code:
+
+* **urium.code.CodeConstants**
+
+    This is an interface that defines the constants that identify the types of instructions in the intermediate code.
+
+* **urium.code.CodeAddress**
+
+    Abstract class that describes an address in three-address code. Addresses used in instructions can be labels, literals (constant values), and variable references.
+
+* **urium.code.CodeLabel**
+
+    Subclass of **CodeAddress**. Defines a label that can be used as a field in intermediate code instructions.
+
+* **urium.code.CodeLiteral**
+
+    Subclass of **CodeAddress**. Defines a constant value (a literal) that can be used as a field in intermediate code instructions. The constant value is stored in hexadecimal format.
+
+* **urium.code.CodeVariable**
+
+    Subclass of **CodeAddress**. Defines a reference to a variable that can be used as a field in intermediate code instructions. Intermediate code generation transforms variable names to avoid duplication. The original name of the variable (initially described in a **urium.ast.struct.Variable** object) is stored in the _des_ field. The new name is stored in the _name_ field. The names of variables in intermediate code are "_local_i_" (for local variables), "_arg_i_" (for arguments), and "_tmp_i_" (for temporary variables). The class also contains information needed by the assembly code generator (the position it will occupy in the activation register or the processor register in which it will be stored).
+
+* **urium.code.CodeInstruction**
+
+    Class that represents an instruction in intermediate code. The kind field indicates the type of instruction (one of the codes defined in **CodeConstants**). The _target_, _source1_, and _source2_ fields contain the three addresses of the instruction. The _comment_ field is used to generate a comment associated with the instruction, intended to describe it in a more interpretable format.
+
+* **urium.code.CodeInstructionList**
+
+    Describes a list of instructions. This class eases the generation of intermediate code by developing the concatenation of instruction lists or adding new instructions to the list.
+
+## Intermediate code generation
+
+The URIUM compiler's semantic analyzer generates a **urium.ast.struct.LibraryDeclaration** class that stores all recognized information in a source file written in this language. The goal of the intermediate code generator is to transform this representation into a new representation based on intermediate code instructions. The result of the generation will be a new **urium.code.LibraryCodification** object.
+
+The **urium.code.LibraryCodification** class contains the fields _name_, which stores the name of the library, _imported_, which contains the list of imported libraries, and _procedure_, which stores a representation of the procedures that have already been transformed into intermediate code. In addition to the _get..()_ methods, the class contains the _print()_ method, which generates a description of the intermediate code to a file.
+
+The **urium.code.ProcedureCodification** class describes the intermediate code associated with a procedure in a library written in URIUM. The _label_ field stores the label that identifies the procedure and is placed as the initial label in the code. The _labelcount_ and _tmpcount_ fields are counters used to generate label names and temporary variables when generating the code. The _arg_ and _var_ fields contain references to the function's arguments and variables (local and temporary). The _astvar_ field maintains the description of variables contained in the abstract syntax tree. This list is maintained to locate the **CodeVariable** object associated with each **Variable** object in the abstract syntax tree. Finally, the _list_ field contains the list of instructions that the procedure executes in intermediate code. In addition to the _get..()_ methods, the class contains the _print()_ method, which generates a representation of the function on a file.
+
+Intermediate code generation is performed in the private methods of the **urium.code.ProcedureCodification** class. The class contains several methods dedicated to generating intermediate code associated with the different structures of the abstract syntax tree. These methods include generic methods for generating code associated with a statement, an expression, and a condition. The _generateCodeOfStatement()_ method obtains the code associated with a statement in the form of a **CodeInstructionList** object. The _generateCodeForExpression()_ method stores the code associated with an expression in the _codelist_ parameter and returns a reference to the variable that stores the result of the expression. The _generateCodeForCondition()_ method obtains the code associated with a condition and requires the _LabelTrue_ and _LabelFalse_ labels to be passed as arguments to the call.
+
+To enable the compiler to generate intermediate code files, the **urium.UriumCompiler** class has been modified. A new _createCodeFiles()_ method has been added to this class, which generates the intermediate code associated with the various libraries analyzed during the compilation process.
