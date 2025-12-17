@@ -5,7 +5,7 @@
 ### [Lecture 03: The Abstract Syntax Tree](https://github.com/fran-moreno-velo/urium/wiki/Lecture-03:-The-Abstract-Syntax-Tree)
 ### [Lecture 04: Semantic analysis - Header parser](https://github.com/fran-moreno-velo/urium/wiki/Lecture-04:-Semantic-analysis-%E2%80%90-Header-parser)
 ### [Lecture 05: Semantic analysis - Body parser](https://github.com/fran-moreno-velo/urium/wiki/Lecture-05:-Semantic-analysis-%E2%80%90-Body-parser)
-### [Lecture 06: Using an automatic tool](https://github.com/fran-moreno-velo/urium/wiki/Lecture-05:-Semantic-analysis-%E2%80%90-Body-parser)
+### [Lecture 06: Using an automatic tool](https://github.com/fran-moreno-velo/urium/wiki/Lecture-06:-Using-an-automatic-tool)
 ### Lecture 07: Intermediate code generation
 ### Lecture 08: Backend for MIPS32 emulator
 ### Lecture 09: Backend for MS-Windows on Intel64
