@@ -59,3 +59,31 @@ To run an assembler program, you must first load it (_File->Load File_). You can
 The simulator contains a console where data can be displayed and entered.
 
 ![QtSpim](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture08/qtspim3.png)
+
+## Memory management in URIUM
+
+The URIUM language is a very simple programming language, both in terms of data types and the instructions included in the language. Regarding runtime memory usage, URIUM programs do not use dynamic memory (heap). Therefore, at runtime, memory management is limited to stack memory. This stack memory is dedicated to storing procedure activation records. Managing this type of memory consists of developing the processes for calling a procedure (which translates into pushing a new activation record onto the stack) and returning from a procedure (which translates into popping an activation record).
+
+The URIUM compiler manages stack memory in a decreasing stack mode, meaning the base of the stack is at a high memory location, and stack growth is directed toward lower memory areas. The following figure shows an example of the stack state at a given instant during program execution:
+
+![STACK](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture08/stack.png)
+
+The image above shows the state of the stack at a moment in time when the _main()_ procedure has called procedure _A()_ during its execution, and this, in turn, has called procedure _B()_. The space between the activation records of each procedure is occupied by the values of the parameters of the procedure call. That is, the space between the record of procedure _A()_ and that of procedure _B()_ is occupied by the parameters of the call to procedure _B()_.
+
+Stack management is done through two pointers, the frame pointer and the stack pointer:
+
+* _**The frame pointer**_: Contains the base address of the procedure's activation record, that is, the lowest memory address in the record. To access the record's contents, positive offsets relative to this base address are used. The value of this pointer is stored in a MIPS general-purpose register. By convention, register $30 is used to store this value. In assembler, it is normally denoted $fp, which is actually the alias for register $30.
+
+* _**The stack pointer**_: Contains the memory address of the top of the stack, which is actually its lowest value since the stack grows "_downward_." Its value usually coincides with the frame pointer of the procedure being executed, but before calling a new procedure, its value is modified to reserve the space dedicated to the call parameters. Its value is stored in a MIPS general-purpose register, which by convention is $29. In assembler, it is normally denoted as $sp, which is defined as an alias for register $29.
+
+A procedure's activation record stores the values of the procedure's temporary and local variables, as well as information about the processor's state before the procedure's execution. The latter allows the processor's state to be restored at the end of the procedure's execution. Below is an example of the contents of a procedure's activation record, as managed by the URIUM compiler. The example refers to a procedure with two local variables (_var0_ and _var1_), three temporary variables (_tmp0_, _tmp1_, and _tmp2_), and three arguments (_arg0_, _arg1_, and _arg2_).
+
+![ACTIVATION RECORD](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture08/activation_record.png)
+
+The frame pointer contains the address of the lowest position in the record. The URIUM compiler places local variables first. Since all URIUM data types occupy 4 bytes on MIPS32, the memory locations of each variable are obtained by incrementing the pointer in 4-byte blocks. Therefore, in this case, the local variable _var0_ is located at position ($fp+0), while the local variable _var1_ is located at position ($fp+4).
+
+Following the local variables are the procedure's temporary variables. In this case, these are the variables _tmp0_, _tmp1_, and _tmp2_, which are placed at positions ($fp+8), ($fp+12), and ($fp+16).
+
+Above the temporary variables is the processor state information. The URIUM compiler does not store the complete processor state (which would be the value of all its general-purpose registers and the floating-point unit) because it is not necessary and would also consume a lot of time during context switches. Instead, only the values of the registers $fp (which contains the base position of the activation record of the calling procedure) and $ra (which contains the return address of the procedure, that is, the position of the instruction in the calling procedure that must be executed at the end of the called procedure) are stored.
+
+The procedure call arguments are not part of its activation record but are located above it. Since the URIUM compiler knows the size of the activation record (28 bytes in the example in the figure), it can access these arguments by offsetting the frame pointer. For example, the first argument (_arg0_) is located at position ($fp+28), the second argument (_arg1_) is located at position ($fp+32), and the third argument (_arg2_) is located at position ($fp+36).
