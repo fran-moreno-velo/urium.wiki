@@ -247,3 +247,89 @@ Intermediate code generation iterates through the instructions of each procedure
 * Code structure that develops a condition formed by a Boolean expression
 
     ![BOOL](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-18.png)
+
+## Examples
+
+The source code for this lecture includes the '_examples_' directory with several examples of applications programmed in URIUM. The '_Compilation\_scripts_' subdirectory includes the compiler ('_urimc.jar_') and a script file ('_compile.bat_') with the execution command. To run the compilation, copy these two files to the application directory and run the script.
+
+For example, the '3+2' directory contains an application written in URIUM. The contents of the '_Main.ur_' file are as follows.
+
+```
+ import urium.Console as Console;
+
+ /**
+  * Application that shows the result of a sum
+  */
+ library Main {
+
+ /**
+  * Application start procedure
+  */
+ public proc main() {
+   int a=3;
+   int b=2;
+   int c= a+b;
+
+   Console.print(a);
+   Console.print(' ');
+   Console.print('+');
+   Console.print(' ');
+   Console.print(b);
+   Console.print(' ');
+   Console.print('=');
+   Console.print(' ');
+   Console.print(c);
+ }
+}     
+```
+
+The compiler generates the intermediate code file '_Main.code_' with the following content:
+
+```         
+; %%%%%%%%%%%%%%%
+; Main.main
+; %%%%%%%%%%%%%%%
+Main.main:
+assign tmp_0, 0x3                              ; tmp_0 <- 3
+assign local_0, tmp_0                          ; a <- tmp_0
+assign tmp_1, 0x2                              ; tmp_1 <- 2
+assign local_1, tmp_1                          ; b <- tmp_1
+add tmp_2, local_0, local_1                    ; tmp_2 <- a + b
+assign local_2, tmp_2                          ; c <- tmp_2
+precall 0x4, 0x0
+param local_0, 0x0, 0x0                        ; param[0] <- a
+call urium.Console.print.int                   ; urium.Console.print.int()
+precall 0x4, 0x0
+assign tmp_3, 0x20                             ; tmp_3 <- 32
+param tmp_3, 0x0, 0x0                          ; param[0] <- tmp_3
+call urium.Console.print.char                  ; urium.Console.print.char()
+precall 0x4, 0x0
+assign tmp_4, 0x2b                             ; tmp_4 <- 43
+param tmp_4, 0x0, 0x0                          ; param[0] <- tmp_4
+call urium.Console.print.char                  ; urium.Console.print.char()
+precall 0x4, 0x0
+assign tmp_5, 0x20                             ; tmp_5 <- 32
+param tmp_5, 0x0, 0x0                          ; param[0] <- tmp_5
+call urium.Console.print.char                  ; urium.Console.print.char()
+precall 0x4, 0x0
+param local_1, 0x0, 0x0                        ; param[0] <- b
+call urium.Console.print.int                   ; urium.Console.print.int()
+precall 0x4, 0x0
+assign tmp_6, 0x20                             ; tmp_6 <- 32
+param tmp_6, 0x0, 0x0                          ; param[0] <- tmp_6
+call urium.Console.print.char                  ; urium.Console.print.char()
+precall 0x4, 0x0
+assign tmp_7, 0x3d                             ; tmp_7 <- 61
+param tmp_7, 0x0, 0x0                          ; param[0] <- tmp_7
+call urium.Console.print.char                  ; urium.Console.print.char()
+precall 0x4, 0x0
+assign tmp_8, 0x20                             ; tmp_8 <- 32
+param tmp_8, 0x0, 0x0                          ; param[0] <- tmp_8
+call urium.Console.print.char                  ; urium.Console.print.char()
+precall 0x4, 0x0
+param local_2, 0x0, 0x0                        ; param[0] <- c
+call urium.Console.print.int                   ; urium.Console.print.int()
+;
+;
+
+```
