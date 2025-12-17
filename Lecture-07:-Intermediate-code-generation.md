@@ -161,3 +161,89 @@ The **urium.code.ProcedureCodification** class describes the intermediate code a
 Intermediate code generation is performed in the private methods of the **urium.code.ProcedureCodification** class. The class contains several methods dedicated to generating intermediate code associated with the different structures of the abstract syntax tree. These methods include generic methods for generating code associated with a statement, an expression, and a condition. The _generateCodeOfStatement()_ method obtains the code associated with a statement in the form of a **CodeInstructionList** object. The _generateCodeForExpression()_ method stores the code associated with an expression in the _codelist_ parameter and returns a reference to the variable that stores the result of the expression. The _generateCodeForCondition()_ method obtains the code associated with a condition and requires the _LabelTrue_ and _LabelFalse_ labels to be passed as arguments to the call.
 
 To enable the compiler to generate intermediate code files, the **urium.UriumCompiler** class has been modified. A new _createCodeFiles()_ method has been added to this class, which generates the intermediate code associated with the various libraries analyzed during the compilation process.
+
+## Code structures
+
+Intermediate code generation iterates through the instructions of each procedure (**Statement** objects defined in the body of the **Procedure** objects), generating a translation of these instructions into intermediate code (**CodeInstructionList**). Performing this translation sometimes requires creating new jump labels (calls to the _getNewLabel()_ method) or new temporary variables (calls to _getNewTemp()_). The structure of the intermediate code generated as a translation of the different instructions, expressions, and conditions used in URIUM is described below.
+
+* Code structure that develops the IF-THEN statement
+
+    ![IF](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-01.png)
+
+* Code structure that develops the IF-THEN-ELSE statement
+
+    ![IF-THEN-ELSE](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-02.png)
+
+* Code structure that develops the WHILE statement
+
+    ![WHILE](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-03.png)
+
+* Code structure that develops the ENDP statement
+
+    ![ENDP](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-04.png)
+
+* Code structure that develops the ASSIGNMENT statement
+
+    ![ASSIGN](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-05.png)
+
+* Code structure that develops a procedure call statement
+
+    ![CALL](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-06.png)
+
+    The PRECALL instruction allocates memory for the call's arguments. Each argument must generate the code associated with computing its value and a PARAM instruction. The CALL instruction contains the start label of the called procedure.
+
+* Code structure that develops a LITERAL expression (of type int, char or boolean)
+
+    ![LITERAL](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-07.png)
+
+* Code structure that develops a BOOLEAN expression
+
+    ![BOOLEAN](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-08.png)
+
+* Code structure that develops a unary arithmetic expression (a sign change)
+
+    ![INV](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-09.png)
+
+* Code structure that develops a binary arithmetic expression
+
+    ![BINARY](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-10.png)
+
+    The OP instruction can be ADD, SUB, MUL, DIV or MOD.
+
+* Code structure that develops a reference to a variable
+
+    ![VAR](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-11.png)
+
+* Code structure that develops a reference to address of a variable
+
+    ![OUT VAR](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-19.png)
+
+* Code structure that develops a condition formed by the literal TRUE
+
+    ![TRUE](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-12.png)
+
+* Code structure that develops a condition formed by the literal FALSE
+
+    ![FALSE](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-13.png)
+
+* Code structure that develops a condition formed by the negation of another condition
+
+    ![NOT](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-14.png)
+
+* Code structure that develops a condition formed by the AND operation between two conditions
+
+    ![AND](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-15.png)
+
+* Code structure that develops a condition formed by the OR operation between two conditions
+
+    ![OR](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-16.png)
+
+* Code structure that develops a condition formed by the comparison between two expressions
+
+    ![COND](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-17.png)
+
+    The OP instruction can be one of JMPEQ, JMPNE, JMPGT, JMPGE, JMPLT or JMPLE.
+
+* Code structure that develops a condition formed by a Boolean expression
+
+    ![BOOL](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture07/lecture07-18.png)
