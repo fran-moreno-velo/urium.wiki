@@ -135,3 +135,365 @@ The return process of a procedure occurs when the end of the procedure or an end
 5. Move the stack pointer, freeing up the space reserved for the call's arguments. From this point on, the memory returns to the same state it was in before the call.
 
 ![STEP 5](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture08/return_step5.png)
+
+## The MIPS32 assembly code representation
+
+The URIUM compiler backend dedicated to generating assembly code for the MIPS32 processor is located in the **urium.none_mips32** package. The processor registers are described in the **urium.none_mips32.registers** package. The following classes have been defined to describe these registers:
+
+* _**Register**_: Class that describes a MIPS processor register. The class contains a field with the register code and a _getName()_ method that returns the name associated with each register.
+
+* _**RegisterConstants**_: Interface that defines the codes of the MIPS processor registers.
+
+* _**RegisterSet**_: Class containing the definition of all MIPS registers as references to **Register** objects. Each time an instruction needs to reference a MIPS register, the static fields of this class are used. This avoids creating hundreds of duplicate references to the same registers.
+
+* _**OffsetRegister**_: Auxiliary class that allows to describe an indirect addressing, that is, a displacement over a register.
+
+The MIPS32 assembler instructions are defined in the **urium.none_mips32.instructions** package. The classes used to represent this assembly code are described below.
+
+* _**InstructionSet**_: This is an interface that defines codes associated with each MIPS32 processor instruction. The interface includes codes for all MIPS32 instructions, although only some of them are ultimately used by the URIUM compiler.
+
+* _**Instruction**_: Abstract class that describes a MIPS32 processor instruction. Instruction subclasses differ in the way they address data. The MIPS processor develops three-address assembly code where addressing can be immediate (a constant value), direct (a register), or indirect (an offset from a register).
+
+* _**RRRInstruction**_: Describes a MIPS instruction with three addresses with direct addressing (three registers). Typically, it allows instructions to describe operations between two registers, storing the result in the third register (e.g., the ADDU sum).
+
+* _**RRInstruction**_: Describes a MIPS instruction that requires two addresses with direct addressing (two registers).
+
+* _**RInstruction**_: Describes a MIPS instruction with a single address with direct addressing (a register).
+
+* _**RRIInstruction**_: Describes a three-address MIPS instruction with two direct addresses (two registers) and one immediate address (one value). For example, the addition of a value (ADDIU).
+
+* _**RIInstruction**_: Describes a two-address MIPS instruction with direct (a register) and immediate (a value) addressing. For example, the direct assignment of a value to a register.
+
+* _**LabelInstruction**_: Describes a MIPS instruction with an address corresponding to a label. Typically, it represents unconditional jumps.
+
+* _**RLInstruction**_: Describes a MIPS instruction with two addresses corresponding to a register and a label. It typically allows for representing jumps conditioned on the value of a register.
+
+* _**RRLInstruction**_: Describes a MIPS instruction with three addresses corresponding to two registers and a label. Typically allows representing jumps conditioned on the comparison between two registers.
+
+* _**RDRInstruction**_: Describes a MIPS instruction with three addresses corresponding to a register and an offset over another register. For example, memory access instructions (load and store) are of this type.
+
+* _**NInstruction**_: Describes a MIPS instruction that does not require any address.
+
+* _**InstructionFactory**_: Class containing a set of static methods for creating MIPS instructions. Only the functions required by the URIUM compiler have been included, so there are many MIPS instructions without a corresponding method in this class.
+
+## Assembly code generation
+
+In addition to the classes dedicated to representing the MIPS32 assembly code (discussed in the previous section), the **urium.none_mips32** package contains two classes dedicated to generating the assembly code: **NoneMips32LibraryAssembler** and **NoneMips32ProcedureAssembler**.
+
+The **urium.none_mips32.NoneMips32LibraryAssembler** class encapsulates the assembly code generated for a URIUM source file. The class contains a list of **NoneMips32ProcedureAssembler** objects that generate the assembly code for each procedure. The constructor receives a **LibraryCodification** object with the intermediate code description and constructs the **NoneMips32ProcedureAssembler** objects from the corresponding **ProcedureCodification** objects (which contain the intermediate code for each procedure). The most important method of the class is _generateFile()_, which is responsible for creating the assembly file (with a ".s" extension) associated with the library.
+
+The **urium.none_mips32.NoneMips32ProcedureAssembler** class is actually responsible for generating the assembly code from the intermediate code of each procedure described in URIUM. The class contains the fields _label_ (start label of the method), _size_ (size in bytes of the function activation record), _callstack_ (stack used to store the size of the memory reserved for the arguments of each function call), and _list_ (which stores the list of assembler instructions associated with the procedure). The most important method in the class is _createAssembler()_, which receives the description of the procedure in intermediate code (**ProcedureCodification**) as input and generates the list of instructions in assembler. First, the input code for the procedure is generated (as described in a previous section). Next, each instruction is traversed in intermediate code and translated into assembly code. Finally, the output code for the procedure is generated (as described in a previous section). The _createAssembler()_ method is responsible for translating intermediate code instructions into assembly code instructions. Each type of intermediate code instruction has a corresponding _translate...()_ method that generates the associated assembly code.
+
+The URIUM compiler stores all local and temporary variables, as well as procedure call arguments, in the stack memory. Typically, an intermediate code instruction is translated into a set of assembler instructions that: (1) store the operand values in processor registers; (2) execute the equivalent assembler instruction by storing the result in another processor register; and (3) copy the result to the stack memory. To solve steps (1) and (3), the _translateLoadIntValue()_ and _translateStoreIntValue()_ methods are used. These methods are described below.
+
+* _**translateLoadIntValue()**_: Generates assembler instructions to load a value into a processor register. The function takes into account the different addressing options for the value. If it is an immediate address (the value is a literal), _translateLoadIntLiteral()_ is executed. If it is a direct address (the value is in a register or on the stack), _translateLoadIntWithDirectAddressing()_ is executed. If it is an indirect address (the value is an out variable), _translateLoadIntWithIndirectAddressing()_ is executed.
+
+* _**translateLoadIntLiteral()**_: Generates assembler instructions to assign a constant value (a literal) to a register. If the value is expressed in 16 bits, an **li** instruction is used. If the value requires more than 16 bits, the **lui** and **ori** instructions are used to load the high and low parts of the literal separately.
+
+* _**translateLoadIntWithDirectAddressing()**_: Generates instructions to load the value of a basic type variable. If the variable is stored in stack memory, the **lw** instruction is used. If it is stored in a register, it is not necessary to load the value.
+
+* _**translateLoadIntWithIndirectAddressing()**_: Generates the instructions to load the value of an out variable (a reference). If the reference is stored in a register, an **lw** instruction is used. If the reference is stored on the stack, two **lw** instructions are required.
+
+* _**translateStoreIntValue()**_: Generates instructions for storing a value contained in a register to a variable. In this case, we can find two types of addressing: direct and indirect. In the first case, the _translateStoreIntWithDirectAddressing()_ method is used. In the second case, _translateStoreIntWithIndirectAddressing()_ is used.
+
+* _**translateStoreIntWithDirectAddressing()**_: Stores the value contained in a register in the position assigned to a basic type variable. To do this, use a **sw** instruction.
+
+* _**translateStoreIntWithIndirectAddressing()**_: Stores the value contained in a register in the position assigned to an out variable. To do this, it uses an **lw** instruction to obtain the reference address, followed by a **sw** instruction to store the value.
+
+Once the auxiliary functions used in steps (1) and (3) have been discussed, we will explain how each intermediate code instruction is translated into assembler, assuming that both the operands and the result are stored in processor registers. 
+
+* _**LABEL**_: Translated as a label in assembly with the same identifier.
+
+* _**ASSIGN**_: Generates a load followed by a store.
+
+* _**ADD**_: Uses the **addu** assembly instruction.
+
+* _**SUB**_: Uses the **subu** assembly instruction.
+
+* _**MUL**_: To multiply two integers, the **mult** instruction is used. This instruction stores the 64-bit result in two special MIPS registers called HI and LO. To move the 32 least significant bits to the result register, the **mflo** instruction is used.
+
+* _**DIV**_: Integer division in MIPS is performed with the **div** instruction. This instruction stores the quotient in the LO register and the remainder in the HI register. To translate the division, the **mflo** instruction is added.
+
+* _**MOD**_: To calculate the modulus, i.e., the remainder of the integer division, the **div** instruction followed by **mfhi** is used.
+
+* _**INV**_: To generate a sign change, the subtraction between 0 and the original value is calculated. The 0 is obtained from the register $r0 and the subtraction is calculated with **subu**.
+
+* _**AND**_: Logical conjunction is calculated with the **and** instruction.
+
+* _**OR**_: Logical disjunction is calculated with the **or** instruction.
+
+* _**NOT**_: Logical negation is calculated with the **slti** instruction and the value 1. This instruction can be understood as "set less than immediately," meaning it returns 1 if the register value is less than the indicated value or 0 otherwise.
+
+* _**JMPEQ**_: To perform a conditional jump based on equality between two registers, the MIPS **beq** instruction is used.
+
+* _**JMPNE**_: The conditional jump based on inequality between two registers is performed with **bne**.
+
+* _**JMPGT**_: For the conditional jump "greater than," the **slt** comparison is used first, which generates 1 if the first register is less than the second. A **bne** jump is then added by comparing with the $r0 register, which performs the jump if the comparison result is not 0.
+
+* _**JMPGE**_: For the conditional jump "greater than or equal," the equivalent "not less than" is used. For this, the **slt** instruction is used, followed by a **beq** jump, comparing with register $r0.
+
+* _**JMPLT**_: For the "less than" conditional jump, the **slt** instruction is used, followed by a **bne** jump, comparing with register $r0.
+
+* _**JMPLE**_: The "less than or equal" conditional jump is generated as "not greater than" using the **slt** instruction and the **beq** conditional jump, comparing with register $r0.
+
+* _**JUMP**_: The unconditional jump is generated with the **j** instruction.
+
+* _**JMP1**_: For the jump conditional on a value being true, **bne** is used, comparing with register $r0.
+
+* _**PARAM**_: To store a value as a parameter at the index position, it is addressed as $sp + index and stored with **sw**.
+
+* _**PRECALL**_: This instruction was used to notify of an upcoming procedure call by indicating the number of parameters in the call. The instruction stores the number of basic type parameters and the number of out type parameters. On MIPS32, both data types occupy 4 bytes, but on other platforms, references occupy 8 bytes. This is translated by modifying the $sp (stack pointer) register to reserve space for these parameters. As stack memory grows downward, updating $sp consists of subtracting the indicated space.
+
+* _**CALL**_: This instruction indicates the procedure being called. To jump to the callee procedure, the **jal** instruction is executed. Upon return from the call, the $sp register is updated, freeing up the space reserved for the call parameters.
+
+* _**ENDP**_: The end-of-procedure instruction is translated as a jump to the procedure's return label. The code that develops the return of the procedure is written from that label.
+
+* _**POINTER**_: Stores the position of a variable (its reference) as the value of another variable.
+
+## The native libraries of URIUM
+
+A programming language, by itself, cannot create useful applications unless accompanied by a set of functions that create a user interface. To incorporate these functions into URIUM's development, two native libraries have been defined: **urium.Console** and **urium.Program**. The source code for these libraries can be found in the _include_ directory of the _examples_ section.
+
+The **Console** library contains procedures for reading and writing data on the text console. The source code for this library is as follows:
+
+```
+/**
+  * Library of procedures for accessing the console
+  */
+ native urium.Console {
+  
+   /**
+    * Writes a character to the console
+    */
+   public proc print(char c);
+
+   /**
+    * Writes an integer to the console
+    */
+   public proc print(int i);
+
+   /**
+    * Writes an integer to the console in binary format
+    */
+   public proc printBits(int i);
+
+   /**
+    * Writes an integer to the console in hexadecimal format
+    */
+   public proc printHex(int i);
+
+   /**
+    * Reads an integer from the console
+    */  
+   public proc readInt(out int i);
+
+   /**
+    * Read a character from the console
+    */
+   public proc readChar(out char c); 
+ }
+```
+
+The **Program** library contains procedures for accessing a program's call arguments and terminating its execution. Its definition in URIUM is as follows.
+
+```
+ /**
+  * Library of procedures for accessing application arguments
+  */
+ native urium.Program {
+  
+   /**
+    * Gets the number of arguments
+    */
+   public proc getArgCount(out int argc);
+
+   /**
+    * Gets the length of the i-th argument
+    * (Returns -1 if it does not exist)
+    */
+   public proc getArgLength(int index, out int length);
+
+   /**
+    * Gets the i-th argument as an integer
+    * (Returns -1 if it does not exist or is not a number)
+    */
+   public proc getIntArg(int index, out int arg);
+
+   /**
+    * Gets the j-th character of the i-th argument
+    * (Returns '\0' if it does not exist)
+    */  
+   public proc getCharArg(int index, int pos, out char arg);
+
+   /**
+    * Ends the program execution
+    */
+   public proc exit(int code); 
+ }
+```
+
+The URIUM compiler does not generate assembly code for libraries declared as native; instead, it simply copies their coding into the assembly code of applications that include them. The assembly code for these libraries uses system calls to develop its procedures. The system calls included in Qt-Spim are described [here](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture08/SPIM_syscall.pdf).
+
+The coding for the **urium.Console** and **urium.Program** native libraries is located in the _libNoneMips32_ directory. Along with the assembler files for these libraries, there is also the _Kernel.s_ file. The assembly code contained in this file must be incorporated into all compiled applications, as it contains the application's entry point, as well as the definition of exceptions and other auxiliary definitions.
+
+## Examples
+
+The examples directory included in the code for this lecture contains several examples of applications written in URIUM. These applications can now be compiled into MIPS32 assembly code and run using the Qt-SPIM simulator. The compilation process is simple. Just copy the URIUM compiler (the _uriumc.jar_ file) and the compilation script (the _compile.bat_ file) to the directory where the application is located and run the script. These files are located in the _Compilation\_scripts_ directory. Executing the script generates the _App.s_ file with the compilation result (the description of the application in MIPS32 assembly). To run it, load it into the Qt-SPIM simulator and launch the execution.
+
+For example, the _0.1\_Argument\_analysis_ directory contains a URIUM application that analyzes call arguments and, if they are numbers, computes the minimum, maximum, and average values of these arguments. The source code contained in the _Main.ur_ file is as follows.
+
+```
+import urium.Console as Console;
+ import urium.Program as Program;
+
+ /**
+ * Application using external arguments
+ */
+ library Main {
+
+  /**
+   * Application start procedure
+   */
+   public proc main() {
+     int argc;
+     Program.getArgCount(out argc);
+
+     int index = 0;
+     int arg;
+     int count = 0;
+     int min = -1;
+     int max = -1;
+     int acc = 0;
+     while(index < argc)
+     {
+       Program.getIntArg(index,out arg);
+       if(arg >= 0)
+       {
+         count = count + 1;
+         if(arg < min || min < 0) min = arg;
+         if(arg > max) max = arg;
+         acc = acc + arg;
+       }
+       index = index +1;
+     }
+
+     printCount(count);
+     printMin(min);
+     printMax(max);
+     printMean(acc/count);
+   }
+
+   /**
+    * Writes the argument count
+    */
+   private proc printCount(int count)
+   {
+     Console.print('c');
+     Console.print('o');
+     Console.print('u');
+     Console.print('n');
+     Console.print('t');
+     Console.print('=');
+     Console.print(count);
+     Console.print('\n');
+   }
+
+   /**
+    * Writes the argument minimum
+    */
+   private proc printMin(int min)
+   {
+     Console.print('m');
+     Console.print('i');
+     Console.print('n');
+     Console.print('=');
+     Console.print(min);
+     Console.print('\n');
+   }
+
+   /**
+    * Writes the argument maximum
+    */
+   private proc printMax(int max)
+   {
+     Console.print('m');
+     Console.print('a');
+     Console.print('x');
+     Console.print('=');
+     Console.print(max);
+     Console.print('\n');
+   }
+
+   /**
+    * Writes the argument mean
+    */
+   private proc printMean(int mean)
+   {
+     Console.print('m');
+     Console.print('e');
+     Console.print('a');
+     Console.print('n');
+     Console.print('=');
+     Console.print(mean);
+     Console.print('\n');
+   }
+ }
+```
+
+The compilation process generates the _App.s_ file, which contains the assembler. A snippet of this code is shown below.
+
+```
+...
+
+ #------------------------------------------------------------------
+ # Main.main
+ #------------------------------------------------------------------
+
+	.globl	Main.main
+	.ent	Main.main
+ Main.main:
+	addiu $sp $sp 0xffffff98
+	sw $ra 100($sp)
+	sw $fp 96($sp)
+	or $fp $0 $sp
+	addiu $sp $sp 0xfffffffc
+	addiu $v0 $fp 0x0
+	sw $v0 28($fp)
+	nop
+	lw $a0 28($fp)
+	nop
+	sw $a0 0($sp)
+	jal urium.Program.getArgCount.out_int
+	nop
+	addiu $sp $sp 0x4
+	ori $a0 $0 0x0
+	sw $a0 32($fp)
+	nop
+	lw $a0 32($fp)
+	nop
+	sw $a0 4($fp)
+	ori $a0 $0 0x0
+	sw $a0 36($fp)
+	nop
+	lw $a0 36($fp)
+	nop
+	sw $a0 12($fp)
+	ori $a0 $0 0x1
+	sw $a0 40($fp)
+	nop
+	lw $a0 40($fp)
+	nop
+	subu $v0 $0 $a0
+	sw $v0 44($fp)
+	nop
+	
+ ...
+```
+
+To run the application, open Qt-Spim with the configuration described at the beginning of this lecture. Next, load the _App.s_ file and configure the call arguments. Enter the parameters by selecting "_Run parameters_" from the "_Simulator_" menu. The parameter entry window appears below, with the values "10 20 30 40 50" entered.
+
+![PARAMETERS](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture08/qtspim_parameters.png)
+
+When running the application with these input parameters, the QtSpim console displays the following output.
+
+![RESULT](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture08/qtspim_result.png)
