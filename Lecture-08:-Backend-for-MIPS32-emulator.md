@@ -87,3 +87,51 @@ Following the local variables are the procedure's temporary variables. In this c
 Above the temporary variables is the processor state information. The URIUM compiler does not store the complete processor state (which would be the value of all its general-purpose registers and the floating-point unit) because it is not necessary and would also consume a lot of time during context switches. Instead, only the values of the registers $fp (which contains the base position of the activation record of the calling procedure) and $ra (which contains the return address of the procedure, that is, the position of the instruction in the calling procedure that must be executed at the end of the called procedure) are stored.
 
 The procedure call arguments are not part of its activation record but are located above it. Since the URIUM compiler knows the size of the activation record (28 bytes in the example in the figure), it can access these arguments by offsetting the frame pointer. For example, the first argument (_arg0_) is located at position ($fp+28), the second argument (_arg1_) is located at position ($fp+32), and the third argument (_arg2_) is located at position ($fp+36).
+
+## The call and return processes
+
+A procedure call occurs when the execution of a procedure (known as _caller_) contains a call to another procedure (known as _callee_). This process causes a new activation record to be placed on the stack (that of the callee procedure) and a context switch to occur, with the code of the callee procedure being executed.
+
+The call process developed by the URIUM compiler consists of the following steps:
+
+1. First, space is reserved on the stack to store the values of the call's arguments. This consists of shifting the stack pointer down, opening a space below the caller procedure's activation record. This action corresponds to the translation of the PRECALL intermediate code instruction.
+
+![STEP 1](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture08/call_step1.png)
+
+2. The instructions required to calculate the values of the call arguments are then executed, and these are stored in increasing positions starting from the stack pointer. This last storage corresponds to the translation of the PARAM intermediate code instruction. From the caller procedure's perspective, the arguments are stored in reverse order; that is, the first argument is placed in the position furthest from the caller procedure's activation record.
+
+![STEP 2](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture08/call_step2.png)
+
+3. Once the argument values have been stored, the function call is executed, which corresponds to the translation of the CALL intermediate code instruction. This means that a jump is executed to the beginning instruction of the callee procedure, which takes control of execution. To perform this jump, the JAL (j_ump and link_) assembler instruction is used. This instruction performs a jump and simultaneously stores the address of the instruction after the jump in the $ra register. The $ra (_return address_) register corresponds to the general-purpose register $31.
+
+4. The first action of the callee procedure is to reserve space on the stack for its activation record. To do this, it shifts the stack pointer an amount corresponding to the size of the activation record.
+
+![STEP 4](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture08/call_step4.png)
+
+5. It then stores the values of the stack pointer ($fp) and return address ($ra) registers in the activation record of the callee procedure.
+
+![STEP 5](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture08/call_step5.png)
+
+6. Finally, the frame pointer is assigned the value of the base address of the new activation record, which corresponds to the current value of the stack pointer. From this point on, the instructions corresponding to the code in the callee procedure are executed.
+
+![STEP 6](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture08/call_step6.png)
+
+The return process of a procedure occurs when the end of the procedure or an endp instruction is reached. This process involves destroying the callee procedure's activation record, reactivating the caller procedure's record, and returning execution control to the caller's code. The return process performed by the URIUM compiler consists of the following steps:
+
+1. Set the stack pointer to the base of the activation record (i.e., give it the same value as the frame pointer).
+
+![STEP 1](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture08/return_step1.png)
+
+2. Restore the values of the $fp and $ra registers stored in the procedure's activation record. That is, place the frame pointer at the base of the caller procedure's activation record and store the position of the caller procedure's instruction to be executed after the call in the $ra register.
+
+![STEP 2](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture08/return_step2.png)
+
+3. Pop the procedure's activation record by shifting the stack pointer by the amount corresponding to the record size.
+
+![STEP 3](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture08/return_step3.png)
+
+4. Jump to the instruction indicated in the $ra register. At this point, execution control returns to the caller procedure.
+
+5. Move the stack pointer, freeing up the space reserved for the call's arguments. From this point on, the memory returns to the same state it was in before the call.
+
+![STEP 5](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture08/return_step5.png)
