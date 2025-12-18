@@ -21,7 +21,7 @@ The code for this lecture is as follows:
 
 ## The RISC-V architecture
 
-RISC-V logo
+![RISC-V logo](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture11/RISC-V_Horizontal_Color.png)
 
 RISC-V is an open-source hardware architecture that defines a RISC-like instruction set for microprocessor operation. The project began in 2010 at the[ University of California, Berkeley](https://www.berkeley.edu/). Its open design allows any manufacturer to build processors based on this architecture without licensing costs. RISC-V development is currently the responsibility of the [RISC-V International](https://riscv.org/) consortium.
 
@@ -29,8 +29,9 @@ RISC-V has achieved growing importance in the processor market thanks to its ope
 
 The architecture is based on standardized variants for 32-bit, 64-bit, and 128-bit processors. Based on this basic definition, manufacturers can add additional functionality, which has also been standardized as extensions. Thus, a manufacturer can create a RISCV processor defined as RV32IMAFD, indicating that it is a processor based on the 32-bit RISCV architecture with integer multiplication and division instructions, atomic instructions, and a floating-point unit for single- and double-precision data.
 
-RISC-V extensions
+![RISC-V extensions](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture11/riscv_extensions.png)
 
 The RSICV architecture uses a general-purpose unit consisting of 32 registers (32-bit, 64-bit, or 128-bit depending on the variant). The registers are denoted as x0 to x31, but are given a mnemonic according to the Application Binary Interface specification. Register x0 contains the constant value 0. The remaining registers are free to use, but the convention establishes the standard usage of these registers. The temporary registers may be freely overwritten, but the remaining registers must be preserved across calls. It is the programmer's responsibility to guarantee the contents of these registers.
 
-RISCV registers
+![RISC-V registers](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture11/riscv_registers.png)
+
