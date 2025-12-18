@@ -65,4 +65,38 @@ as -o App.o  App.s
 ld -o App   App.o
 ```
 
+## The assembly code representation
+
+The URIUM compiler backend dedicated to generating assembly code for Linux on AMD64 architecture is located in the **urium.linux\_amd64** package. The processor registers are described in the **urium.linux\_amd64.registers** package. The following classes have been defined to describe these registers:
+
+* _**Register**_: Class that describes a register for the AMD64 architecture. The class contains a field with the register code, as well as the _getName()_ method, which returns the name of the register used in the assembly code, and the _getSize()_ method, which returns the register size.
+
+* _**RegisterConstants**_: Interface that defines the codes used to identify AMD64 architecture registers and the codes to denote register sizes.
+
+* _**RegisterSet**_: Class that displays the AMD64 architecture's register set. The class contains a static field for each register and the _To32Bits()_ and _To64Bits()_ methods to obtain a register representation with a different size.
+
+* _**OffsetRegister**_: Auxiliary class that describes an indirect addressing, that is, a displacement over the content of a register.
+
+The AMD64 instructions are defined in the **urium.linux_amd64.instructions** package. The classes used to represent this assembly code are described below.
+
+* _**InstructionSet**_: This is an interface that defines the codes associated with the AMD64 assembler instructions used in the URIUM compiler.
+
+* _**Instruction**_: Abstract class that describes an instruction for the AMD64 architecture. Instruction subclasses differ in how they address data.
+
+* _**LabelInstruction**_: Describes an AMD64 instruction with an address corresponding to a label. Typically, it represents jumps.
+
+* _**RRInstruction**_: Describes an AMD64 instruction that requires a source and a target register.
+
+* _**RInstruction**_: Describes an AMD64 instruction that requires a single register.
+
+* _**RIInstruction**_: Describes a two-address AMD64 instruction with direct (a register) and immediate (a value) addressing. For example, the addition of a value to a register.
+
+* _**RDRInstruction**_: Describes an AMD64 instruction where the source uses indirect addressing (an offset over a register value) and the target uses direct addressing (a register). For example, a MOVL instruction to load a value from memory.
+
+* _**DRRInstruction**_: Describes an AMD64 instruction where the source uses direct addressing (a register) and the target uses indirect addressing (an offset over a register value). For example, a MOVL instruction for storing a value in memory.
+
+* _**NInstruction**_: Describes an AMD64 instruction that does not require any address.
+
+* _**InstructionFactory**_: Class containing a set of static methods for creating AMD64 instructions. Only the instructions required by the URIUM compiler have been included.
+
 
