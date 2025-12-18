@@ -1,0 +1,20 @@
+
+# Lecture 09: Backend for MS-Windows on Intel64
+
+
+***
+
+## Goals
+
+* Describe the general features of the Intel64 architecture.
+* Describe the 64-bit version of the Microsoft Macro Assembler (MASM).
+* Describe the assembly code generation process.
+* Describe the assembly code prepared for native libraries.
+* Describe the URIUM compilation process on the MS-Windows platform.
+
+## Source code
+
+The code for this lecture is as follows:
+
+* [Access to code](file:///C:/Datos/Investigaci%C3%B3n/Urium/Course/lecture09/Lecture09.rar)
+
