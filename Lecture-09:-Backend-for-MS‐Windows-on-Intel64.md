@@ -81,4 +81,110 @@ The _ml64_ assembler has several command-line options that we need to use to gen
 ml64.exe App.s /link /subsystem:console /defaultlib:kernel32.lib /defaultlib:shell32.lib /entry:Start
 ```
 
+## The Intel64 assembly code representation
 
+The URIUM compiler backend dedicated to generating assembly code for MS-Windows on Intel64 architecture is located in the **urium.win_x64** package. The processor registers are described in the **urium.win_x64.registers** package. The following classes have been defined to describe these registers:
+
+* _**Register**_: Class that describes a register for the Intel64 architecture. The class contains a field with the register code, as well as the _getName()_ method, which returns the name of the register used in the assembly code, and the _getSize()_ method, which returns the register size.
+
+* _**RegisterConstants**_: Interface that defines the codes used to identify Intel64 architecture registers and the codes to denote register sizes.
+
+* _**RegisterSet**_: Class that displays the Intel64 architecture's register set. The class contains a static field for each register and the _To32Bits()_ and _To64Bits()_ methods to obtain a register representation with a different size.
+
+* _**OffsetRegister**_: Auxiliary class that describes an indirect addressing, that is, a displacement over the content of a register.
+
+The Intel64 instructions are defined in the **urium.win_x64.instructions** package. The classes used to represent this assembly code are described below.
+
+* _**InstructionSet**_: This is an interface that defines the codes associated with the Intel64 assembler instructions used in the URIUM compiler.
+
+* _**Instruction**_: Abstract class that describes an instruction for the Intel64 architecture. Instruction subclasses differ in how they address data.
+
+* _**LabelInstruction**_: Describes an Intel64 instruction with an address corresponding to a label. Typically, it represents jumps.
+
+* _**RRInstruction**_: Describes an Intel64 instruction that requires a source and a target register.
+
+* _**RInstruction**_: Describes an Intel64 instruction that requires a single register.
+
+* _**RIInstruction**_: Describes a two-address Intel64 instruction with direct (a register) and immediate (a value) addressing. For example, the addition of a value to a register.
+
+* _**RDRInstruction**_: Describes an Intel64 instruction where the source uses indirect addressing (an offset over a register value) and the target uses direct addressing (a register). For example, a MOV instruction to load a value from memory.
+
+* _**DRRInstruction**_: Describes an Intel64 instruction where the source uses direct addressing (a register) and the target uses indirect addressing (an offset over a register value). For example, a MOV instruction for storing a value in memory.
+
+* _**NInstruction**_: Describes an Intel64 instruction that does not require any address.
+
+* _**InstructionFactory**_: Class containing a set of static methods for creating Intel64 instructions. Only the instructions required by the URIUM compiler have been included.
+
+## Assembly code generation
+
+In addition to the classes dedicated to representing the Intel64 assembly code, the **urium.win_x64** package contains two classes dedicated to generating the assembly code: **WinX64LibraryAssembler** and **WinX64ProcedureAssembler**.
+
+The **urium.win_x64.WinX64LibraryAssembler** class encapsulates the assembly code generated for the URIUM library. The class contains a list of **WinX64ProcedureAssembler** objects containing the generated assembly code for each procedure. The constructor receives a **LibraryCodification** object with the description of the intermediate code and constructs **WinX64ProcedureAssembler** objects from the corresponding **ProcedureCodification** objects (which contain the intermediate code for each procedure). The class contains the _generateFile()_ method that generates the assembly file (with a ".s" extension) associated with the library.
+
+The **urium.win_x64.WinX64ProcedureAssembler** class translates intermediate code into assembly code for a procedure. The class contains the fields _label_ (the initial label of the method), _size_ (the size in bytes of the procedure's activation record), _callstack_ (the stack that stores the size of the memory reserved for the arguments of each procedure call), and _list_ (which stores the list of assembly instructions associated with the procedure). The _createFrameIntel64()_ method calculates the position of each variable in the procedure's activation record. On the Intel64 architecture, URIUM's basic types are stored in 32 bits, and references are stored in 64 bits. The class's essential method is _createAssembler()_, which receives the description of the procedure in intermediate code (**ProcedureCodification**) as input and generates the list of instructions in assembly. First, the procedure's input code is generated. Next, each instruction is traversed in intermediate code and translated into assembly code. Finally, the procedure's output code is generated. The _createAssembler()_ method is responsible for translating intermediate code instructions into assembly code instructions. Each type of intermediate code instruction has a corresponding _translate...()_ method that generates the associated assembly code.
+
+The various URIUM compiler backends store all local and temporary variables, as well as procedure call arguments, in stack memory. Typically, an intermediate code instruction is translated into a set of Intel64 assembler instructions that: (1) load the operand values into the processor registers (usually in the **eax** and **ebx** registers); (2) execute the equivalent assembler instruction (usually storing the result in the **eax** register); and (3) copy the result to stack memory. To solve steps (1) and (3), the _translateLoadIntValue()_ and _translateStoreIntValue()_ methods are used. These methods are described below.
+
+* _**translateLoadIntValue()**_: Generates assembler instructions to load a value into a processor register. The function takes into account the different addressing options for the value. If it is an immediate address (the value is a literal), _translateLoadIntLiteral()_ is executed. If it is a direct address (the value is in a register or on the stack), _translateLoadIntWithDirectAddressing()_ is executed. If it is an indirect address (the value is an out variable), _translateLoadIntWithIndirectAddressing()_ is executed.
+
+* _**translateLoadIntLiteral()**_: Generates assembler instructions to assign a constant value (a literal) to a register. To do this, it uses a **mov** instruction with immediate addressing.
+
+* _**translateLoadIntWithDirectAddressing()**_: Generates instructions to load the value of a basic type variable. If the variable is stored on the stack, the **mov** instruction with direct addressing is used. If it is already stored in a register, the value does not need to be loaded.
+
+* _**translateLoadIntWithIndirectAddressing()**_: Generates the instructions to load the value of an out variable (a reference). If the reference is stored in a register, a **mov** instruction with direct addressing is used. If the reference is stored on the stack, the value must first be loaded into a register (using a **mov** instruction to a 64-bit register) and then a **mov** instruction with direct addressing is performed from that register.
+
+* _**translateStoreIntValue()**_: Generates instructions for storing a value contained in a register to a variable. In this case, we can find two types of addressing: direct and indirect. In the first case, the _translateStoreIntWithDirectAddressing()_ method is used. In the second case, _translateStoreIntWithIndirectAddressing()_ is used.
+
+* _**translateStoreIntWithDirectAddressing()**_: Stores the value of a register in the position assigned to a basic variable. This is achieved by using a **mov** instruction with direct addressing.
+
+* _**translateStoreIntWithIndirectAddressing()**_: Stores the value of a register in the position assigned to an out variable. To do this, you must first obtain the reference from memory using a **mov** instruction and then execute another **mov** instruction to store the value.
+
+Once the auxiliary functions used in steps (1) and (3) have been discussed, we will explain how each intermediate code instruction is translated into assembler, assuming that both the operands and the result are stored in processor registers.
+
+* _**LABEL**_: Translated as a label in assembly with the same identifier.
+
+* _**ASSIGN**_: Generates a load followed by a store.
+
+* _**ADD**_: Uses the **add** assembly instruction.
+
+* _**SUB**_: Uses the **sub** assembly instruction.
+
+* _**MUL**_: Uses the **imul** assembly instruction.
+
+* _**DIV**_: Uses the **idiv** assembly instruction. The quotient of the integer division is stored in the **eax** register. The **idiv** instruction performs a 64-bit integer division (registers **edx:eax**), but in URIUM the int data type is 32 bits in size. This causes a problem when dividing negative numbers. If the dividend is negative (bit 31 of **eax** = 1), the number must be extended to 64 bits (bits 0 to 31 of **edx** = 1) to obtain the correct result.
+
+* _**MOD**_: Uses the **idiv** assembly instruction. The remainder of the integer division is stored in the **edx** register.
+
+* _**INV**_: To generate a sign change, the **neg** assembly instruction is used.
+
+* _**AND**_: Logical conjunction is calculated with the **and** instruction.
+
+* _**OR**_: Logical disjunction is calculated with the **or** instruction.
+
+* _**NOT**_: Logical negation is generated by an **xor** instruction with a constant value of 1.
+
+* _**JMPEQ**_: The equality-based conditional jump is generated with the **cmp** instruction followed by a **je** instruction.
+
+* _**JMPNE**_: The inequality-based conditional jump is generated with the **cmp** instruction followed by a **jne** instruction.
+
+* _**JMPGT**_: For the "greater than" conditional jump, the **cmp** instruction is used, followed by a **jg** instruction.
+
+* _**JMPGE**_: For the "greater than or equal to" conditional jump, the **cmp** instruction is used, followed by a **jge** instruction.
+
+* _**JMPLT**_: The "less than or equal to" conditional jump is generated by the **cmp** instruction followed by a **jl** instruction.
+
+* _**JMPLE**_: The "less than or equal to" conditional jump is generated by the **cmp** instruction followed by a **jle** instruction.
+
+* _**JUMP**_: The unconditional jump is generated with the **jmp** instruction.
+
+* _**JMP1**_: For the jump conditional on a value being true is generated with a **cmp** instruction using the constant value 1 followed by a **je** instruction.
+
+* _**PARAM**_: To store a call parameter, the parameter value is loaded and stored in the specified stack position with a **mov** instruction.
+
+* _**PRECALL**_: The PRECALL instruction contains two values to calculate the space needed to store the parameters for the next call. These values refer to the number of base-type parameters (which require 4 bytes) and the number of out-type parameters (which require 8 bytes). The instruction translates into subtracting the calculated size from the **rsp** register (stack pointer).
+
+* _**CALL**_: To jump to the callee procedure, the call instruction is executed with the label of the procedure. Upon return from the call, the **rsp** register is updated, freeing up the space reserved for the call parameters.
+
+* _**ENDP**_: The end-of-procedure instruction is translated as a jump to the procedure's return label.
+
+* _**POINTER**_: Stores the position of a variable (its reference) as the value of another variable.
