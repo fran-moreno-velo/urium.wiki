@@ -312,3 +312,153 @@ extrn ExitProcess: PROC   ; external functions in system libraries
 	RET
  Start ENDP
 ```
+
+## The URIUM compilation process
+
+The URIUM compiler is distributed with two native libraries called **urium.Console** and **urium.Program**. The URIUM language definitions for these libraries are located in the _/include_ directory within the examples section, and the assembly code version for MS-Windows on Intel64 architecture is located in the _/libWinX64_ directory.
+
+To include the MS-Windows backend on Intel64, the **urium.UriumCompiler** and **urium.UriumCompilerOptions** classes had to be modified. The changes are as follows.
+
+* _**UriumCompilerOptions**_: The back_end field has been included to select the compiled platform, and the NONE_MIPS32 and WIN_X64 constants have been defined as possible values. The _includeDir_ vector has also been included to store the search directories for imported libraries, and the _libDir_ vector to store the search directories for the native library assembly files. The _output_ field stores the desired name for the compiler's output file.
+
+* _**UriumCompiler**_: Methods that execute the MS-Windows backend have been added. After the analysis phase and intermediate code generation are completed, the selected backend is executed. The _backendWinX64()_ method creates the '.s' file with the chosen name (the default is '_Application.s_'), copies the contents of the _Kernel.s_ file, and concatenates the assembler files of the libraries that make up the application. In the case of native libraries, the contents of the existing files are simply copied. Regular libraries are translated into assembler and added to the output file.
+
+The compilation process consists of running the _uriumc.jar_ file in the application's root directory. This directory should have a '_Main.ur_' file containing the application's main library, which should have a _main()_ procedure indicating the entry point. The command line is as follows.
+
+```
+java -jar uriumc.jar options
+```
+
+The supported options are as follows:
+
+* **-I dir_name**: Add a source file search directory.
+
+* **-L dir_name**: Add a search directory for '.s' files.
+
+* **-o name**: Sets the name of the executable to generate.
+
+* **-v**: Verbose mode. Generates files with intermediate code.
+
+* **-none_mips32**: Select the backend to generate MIPS32 assembler on the QtSpim simulator.
+
+* **-win_x64**: Select the backend to generate an MS-Windows executable on Intel64 architecture.
+
+The _/examples_ directory contains a folder named _/Compilation\_scripts/WinX64\_compilation_ that contains the files needed to compile. The '_Compile.bat_' file contains the compilation script, selecting the include directories. The '_Link.bat_' file contains the script with the _ml64_ execution command. For this script to work correctly, the _ml64_ path must be selected in each case. The directory also contains the _kernel32.lib_ and _shell32.lib_ files. To compile an application, the easiest way is to copy all the files from the _/WinX64\_compilation_ directory to the application root directory and execute the scripts.
+
+## Examples
+
+The code for this lecture includes the _/examples_ directory with several example applications written in URIUM. This directory also contains the _/include_ folder with the source files for the native libraries, the _/libNoneMips32_ folder with the MIPS32 assembler files for the native libraries, the _/libWinX64_ folder with the Intel64 assembler files for the native libraries, and the _/Compilation\_scripts_ folder with script files to compile the examples with the MIPS32 backend simulated with QtSpim and with the MS-Windows backend on the Intel64 architecture.
+
+For example, the _0.1\_Argument\_analysis_ directory contains a URIUM application that analyzes call arguments and, if they are numbers, computes the minimum, maximum, and average values of these arguments. The source code contained in the _Main.ur_ file is as follows.
+
+```
+import urium.Console as Console;
+ import urium.Program as Program;
+
+ /**
+ * Application using external arguments
+ */
+ library Main {
+
+  /**
+   * Application start procedure
+   */
+   public proc main() {
+     int argc;
+     Program.getArgCount(out argc);
+
+     int index = 0;
+     int arg;
+     int count = 0;
+     int min = -1;
+     int max = -1;
+     int acc = 0;
+     while(index < argc)
+     {
+       Program.getIntArg(index,out arg);
+       if(arg >= 0)
+       {
+         count = count + 1;
+         if(arg < min || min < 0) min = arg;
+         if(arg > max) max = arg;
+         acc = acc + arg;
+       }
+       index = index +1;
+     }
+
+     printCount(count);
+     printMin(min);
+     printMax(max);
+     printMean(acc/count);
+   }
+
+   /**
+    * Writes the argument count
+    */
+   private proc printCount(int count)
+   {
+     Console.print('c');
+     Console.print('o');
+     Console.print('u');
+     Console.print('n');
+     Console.print('t');
+     Console.print('=');
+     Console.print(count);
+     Console.print('\n');
+   }
+
+   /**
+    * Writes the argument minimum
+    */
+   private proc printMin(int min)
+   {
+     Console.print('m');
+     Console.print('i');
+     Console.print('n');
+     Console.print('=');
+     Console.print(min);
+     Console.print('\n');
+   }
+
+   /**
+    * Writes the argument maximum
+    */
+   private proc printMax(int max)
+   {
+     Console.print('m');
+     Console.print('a');
+     Console.print('x');
+     Console.print('=');
+     Console.print(max);
+     Console.print('\n');
+   }
+
+   /**
+    * Writes the argument mean
+    */
+   private proc printMean(int mean)
+   {
+     Console.print('m');
+     Console.print('e');
+     Console.print('a');
+     Console.print('n');
+     Console.print('=');
+     Console.print(mean);
+     Console.print('\n');
+   }
+ }
+```
+
+After copying the files from the _/WinX64\_compilation_ folder to the _0.1\_Argument\_analysis_ example directory, the compilation, linking and execution processes can be performed.
+
+The compilation script launches the URIUM compiler with the options **-win_x64** (MS-Windows backend on Intel64), **-I ../include** (native library source files folder), **-L ../libWinX64** (native library assembler files folder) and **-o App** (name of the executable file to generate).
+
+![COMPILE SCRIPT](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture09/compile_script.png)
+
+The linking script runs the _ml64_ assembler on the _App.s_ file with the link options _/subsystem:console_ (console execution environment), _/defaultlib:kernel32.lib_ (add the _kernel32.lib_ library as a source for external functions), _/defaultlib:shell32.lib_ (add the _shell32.lib_ library as a source for external functions) and _/entry:Start_ (define the Start label as the entry point for the application code).
+
+![LINK SCRIPT](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture09/link_script.png)
+
+Once the _App.exe_ executable has been generated, a test can be performed using the values "10 20 30 40 50" as command line arguments and obtaining the number of arguments, the minimum, maximum and average values as shown in the image.
+
+![EXECUTE SCRIPT](https://github.com/fran-moreno-velo/urium/blob/main/wiki/lecture09/execute_script.png)
