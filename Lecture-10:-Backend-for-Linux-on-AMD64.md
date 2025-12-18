@@ -99,4 +99,76 @@ The AMD64 instructions are defined in the **urium.linux_amd64.instructions** pac
 
 * _**InstructionFactory**_: Class containing a set of static methods for creating AMD64 instructions. Only the instructions required by the URIUM compiler have been included.
 
+## Assembly code generation
 
+In addition to the classes dedicated to representing the AMD64 assembly code, the **urium.linux_amd64** package contains two classes dedicated to generating the assembly code: **LinuxAmd64LibraryAssembler** and **LinuxAmd64ProcedureAssembler**.
+
+The **urium.linux_amd64.LinuxAmd64LibraryAssembler** class encapsulates the assembly code generated for the URIUM library. The class contains a list of **LinuxAmd64ProcedureAssembler** objects containing the generated assembly code for each procedure. The constructor receives a **LibraryCodification** object with the description of the intermediate code and constructs **LinuxAmd64ProcedureAssembler** objects from the corresponding **ProcedureCodification** objects (which contain the intermediate code for each procedure). The class contains the _generateFile()_ method that generates the assembly file (with a ".s" extension) associated with the library.
+
+The **urium.linux_amd64.LinuxAmd64ProcedureAssembler** class translates intermediate code into assembly code for a procedure. The class contains the fields _label_ (the initial label of the method), _size_ (the size in bytes of the procedure's activation record), _callstack_ (the stack that stores the size of the memory reserved for the arguments of each procedure call), and _list_ (which stores the list of assembly instructions associated with the procedure). The _createFrameIntel64()_ method calculates the position of each variable in the procedure's activation record. On the Intel64 architecture, URIUM's basic types are stored in 32 bits, and references are stored in 64 bits. The class's essential method is _createAssembler()_, which receives the description of the procedure in intermediate code (**ProcedureCodification**) as input and generates the list of instructions in assembly. First, the procedure's input code is generated. Next, each instruction is traversed in intermediate code and translated into assembly code. Finally, the procedure's output code is generated. The _createAssembler()_ method is responsible for translating intermediate code instructions into assembly code instructions. Each type of intermediate code instruction has a corresponding _translate...()_ method that generates the associated assembly code.
+
+The various URIUM compiler backends store all local and temporary variables, as well as procedure call arguments, in stack memory. Typically, an intermediate code instruction is translated into a set of AMD64 assembler instructions that: (1) load the operand values into the processor registers (usually in the %eax and %ebx registers); (2) execute the equivalent assembler instruction (usually storing the result in the %eax register); and (3) copy the result to stack memory. To solve steps (1) and (3), the _translateLoadIntValue()_ and _translateStoreIntValue()_ methods are used. These methods are described below.
+
+* _**translateLoadIntValue()**_: Generates assembler instructions to load a value into a processor register. The function takes into account the different addressing options for the value. If it is an immediate address (the value is a literal), _translateLoadIntLiteral()_ is executed. If it is a direct address (the value is in a register or on the stack), _translateLoadIntWithDirectAddressing()_ is executed. If it is an indirect address (the value is an out variable), _translateLoadIntWithIndirectAddressing()_ is executed.
+
+* _**translateLoadIntLiteral()**_: Generates assembler instructions to assign a constant value (a literal) to a register. To do this, it uses a **movl** instruction with immediate addressing.
+
+* _**translateLoadIntWithDirectAddressing()**_: Generates instructions to load the value of a basic type variable. If the variable is stored on the stack, the **movl** instruction with direct addressing is used. If it is already stored in a register, the value does not need to be loaded.
+
+* _**translateLoadIntWithIndirectAddressing()**_: Generates the instructions to load the value of an out variable (a reference). If the reference is stored in a register, a **movl** instruction with direct addressing is used. If the reference is stored on the stack, the value must first be loaded into a register (using a **movq** instruction to a 64-bit register) and then a **movl** instruction with direct addressing is performed from that register.
+
+* _**translateStoreIntValue()**_: Generates instructions for storing a value contained in a register to a variable. In this case, we can find two types of addressing: direct and indirect. In the first case, the _translateStoreIntWithDirectAddressing()_ method is used. In the second case, _translateStoreIntWithIndirectAddressing()_ is used.
+
+* _**translateStoreIntWithDirectAddressing()**_: Stores the value of a register in the position assigned to a basic variable. This is achieved by using a **movl** instruction with direct addressing.
+
+* _**translateStoreIntWithIndirectAddressing()**_: Stores the value of a register in the position assigned to an out variable. To do this, you must first obtain the reference from memory using a **movq** instruction and then execute another **movl** instruction to store the value.
+
+Once the auxiliary functions used in steps (1) and (3) have been discussed, we will explain how each intermediate code instruction is translated into assembler, assuming that both the operands and the result are stored in processor registers.
+
+* _**LABEL**_: Translated as a label in assembly with the same identifier.
+
+* _**ASSIGN**_: Generates a load followed by a store.
+
+* _**ADD**_: Uses the **addl** assembly instruction.
+
+* _**SUB**_: Uses the **subl** assembly instruction.
+
+* _**MUL**_: Uses the **imull** assembly instruction.
+
+* _**DIV**_: Uses the **idivl** assembly instruction. The quotient of the integer division is stored in the %eax register. The **idivl** instruction performs a 64-bit integer division where the dividend is stored in registers %edx:%eax, so a **cltd** instruction is added to sign-extends %eax to %edx:%eax.
+
+* _**MOD**_: Uses the **idivl** assembly instruction with **cltd** to sign-extend %eax to %edx:%eax. The remainder of the integer division is stored in the edx register.
+
+* _**INV**_: To generate a sign change, the **negl** assembly instruction is used.
+
+* _**AND**_: Logical conjunction is calculated with the **andl** instruction.
+
+* _**OR**_: Logical disjunction is calculated with the **orl** instruction.
+
+* _**NOT**_: Logical negation is generated by an **xorl** instruction with a constant value of 1.
+
+* _**JMPEQ**_: The equality-based conditional jump is generated with the **cmpl** instruction followed by a **je** instruction.
+
+* _**JMPNE**_: The inequality-based conditional jump is generated with the **cmpl** instruction followed by a **jne** instruction.
+
+* _**JMPGT**_: For the "greater than" conditional jump, the **cmpl** instruction is used, followed by a **jg** instruction.
+
+* _**JMPGE**_: For the "greater than or equal to" conditional jump, the **cmpl** instruction is used, followed by a **jge** instruction.
+
+* _**JMPLT**_: The "less than or equal to" conditional jump is generated by the **cmpl** instruction followed by a **jl** instruction.
+
+* _**JMPLE**_: The "less than or equal to" conditional jump is generated by the **cmpl** instruction followed by a **jle** instruction.
+
+* _**JUMP**_: The unconditional jump is generated with the **jmp** instruction.
+
+* _**JMP1**_: For the jump conditional on a value being true is generated with a **cmpl** instruction using the constant value 1 followed by a **je** instruction.
+
+* _**PARAM**_: To store a call parameter, the parameter value is loaded and stored in the specified stack position with a **movl** (if it is a basic data type) or **movq** (if it is a reference) instruction.
+
+* _**PRECALL**_: The PRECALL instruction contains two values to calculate the space needed to store the parameters for the next call. These values refer to the number of base-type parameters (which require 4 bytes) and the number of out-type parameters (which require 8 bytes). The instruction translates into subtracting the calculated size from the %rsp register (stack pointer).
+
+* _**CALL**_: To jump to the callee procedure, the **call** instruction is executed with the label of the procedure. Upon return from the call, the %rsp register is updated, freeing up the space reserved for the call parameters.
+
+* _**ENDP**_: The end-of-procedure instruction is translated as a jump to the procedure's return label.
+
+* _**POINTER**_: Stores the position of a variable (its reference) as the value of another variable.
