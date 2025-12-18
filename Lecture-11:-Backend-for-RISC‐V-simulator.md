@@ -49,3 +49,116 @@ The settings menu displays a set of simulator configuration options. To simulate
 
 The simulator develops a minimal set of system calls that allow, for example, access to the text console or the file system. System calls are initiated with the ecall instruction, entering the code for the service to be performed in register a7 and the necessary arguments in registers a0, a1, a2, or fa0. The return values are stored in registers a0 or fa0. The system call table can be found [here](https://github.com/TheThirdOne/rars/wiki/Environment-Calls).
 
+## The assembly code representation
+
+The URIUM compiler backend dedicated to generating assembly code for the RISC-V processor is located in the **urium.none_riscv** package. The processor registers are described in the **urium.none_riscv.registers** package. The following classes have been defined to describe these registers:
+
+* _**Register**_: Class that describes a RISC-V processor register. The class contains a field with the register code and a _getName()_ method that returns the name associated with each register.
+
+* _**RegisterConstants**_: Interface that defines the codes of the RISC-V processor registers.
+
+* _**RegisterSet**_: Class containing the definition of all RISC-V registers as references to **Register** objects. Each time an instruction needs to reference a RISC-V register, the static fields of this class are used. This avoids creating hundreds of duplicate references to the same registers.
+
+* _**OffsetRegister**_: Auxiliary class that allows to describe an indirect addressing, that is, a displacement over a register.
+
+The RISC-V assembler instructions are defined in the **urium.none_riscv.instructions** package. The classes used to represent this assembly code are described below.
+
+* _**InstructionSet**_: This is an interface that defines codes associated with each RISC-V processor instruction. The interface includes codes for all RISC-V instructions included in RARS, although only some of them are ultimately used by the URIUM compiler.
+
+* _**Instruction**_: Abstract class that describes a RISC-V processor instruction. Instruction subclasses differ in the way they address data. The RISC-V processor develops three-address assembly code.
+
+* _**RRRInstruction**_: Describes a RISC-V instruction with three addresses with direct addressing (three registers). Typically, it allows instructions to describe operations between two registers, storing the result in the third register (e.g., the add instruction).
+
+* _**RRInstruction**_: Describes a RISC-V instruction that requires two addresses with direct addressing (two registers). For example, the **mv** pseudo-instruction.
+
+* _**RInstruction**_: Describes a RISC-V instruction with a single address with direct addressing (a register).
+
+* _**RRIInstruction**_: Describes a three-address RISC-V instruction with two direct addresses (two registers) and one immediate address (one value). For example, the addition of a value (**addi** instruction).
+
+* _**RIInstruction**_: Describes a two-address RISC-V instruction with direct (a register) and immediate (a value) addressing. For example, the direct assignment of a value to a register (**li** pseudo-instruction).
+
+* _**LabelInstruction**_: Describes a RISC-V instruction with an address corresponding to a label. Typically, it represents unconditional jumps (b instruction, **jal** instruction).
+
+* _**RLInstruction**_: Describes a RISC-V instruction with two addresses corresponding to a register and a label. It typically allows for representing jumps conditioned on the value of a register.
+
+* _**RRLInstruction**_: Describes a RISC-V instruction with three addresses corresponding to two registers and a label. Typically allows representing jumps conditioned on the comparison between two registers.
+
+* _**RDRInstruction**_: Describes a RISC-V instruction with three addresses corresponding to a register and an offset over another register. For example, memory access instructions (**lw** and **sw**) are of this type.
+
+* _**NInstruction**_: Describes a RISC-V instruction that does not require any address.
+
+* _**InstructionFactory**_: Class containing a set of static methods for creating RISC-V instructions. Only the functions required by the URIUM compiler have been included, so there are many RISC-V instructions without a corresponding method in this class.
+
+## Assembly code generation
+
+The generation of the RISC-V assembly code is developed in the classes defined in the **urium.none_riscv** package: **NoneRiscvLibraryAssembler** and **NoneRiscvProcedureAssembler**.
+
+The **urium.none_riscv.NoneRiscvLibraryAssembler** class stores the assembly code of a library written in URIUM. The class constructor receives as an argument the object **LibraryCodification** with the description of the library in intermediate code and builds the list of **NoneRiscvProcedureAssembler** objects from the **ProcedureCodification** objects of the library. The _generateFile()_ method is responsible for writing the entire assembly code in a file with extension ".s".
+
+The **urium.none_riscv.NoneRiscvProcedureAssembler** class is responsible for translating the intermediate code of a procedure to assembly code. The class contains the fields _label_ (start label of the procedure), _size_ (size in bytes of the activation record), _callstack_ (stack with the size of the memory reserved for the arguments in call processes), and _list_ (list of assembler instructions associated with the procedure). The _createFrameRiscv()_ method calculates the size of the procedure activation record and assigns the positions to each variable in this activation record. To calculate these positions, it is taken into account that in 64 -bit processors the pointers occupy two words (8 bytes). The _createAssembler()_ method receives the description of the intermediate code procedure as entry and generates the list of instructions in the assembly. First, it generates the common instructions of entry to a procedure. Next, each intermediate code instruction is translated into assembly code. Finally, the common instructions of the procedure output process are generated. Each type of intermediate code instruction has a corresponding _translate...()_ method that generates the associated assembly code.
+
+The URIUM compiler stores all local and temporary variables, as well as procedure call arguments, in the stack memory. Typically, an intermediate code instruction is translated into a set of assembler instructions that: (1) store the operand values in processor registers; (2) execute the equivalent assembler instruction by storing the result in another processor register; and (3) copy the result to the stack memory. To solve steps (1) and (3), the _translateLoadIntValue()_ and _translateStoreIntValue()_ methods are used. These methods are described below.
+
+* _**translateLoadIntValue()**_: Generates assembler instructions to load a value into a processor register. The function takes into account the different addressing options for the value. If it is an immediate address (the value is a literal), _translateLoadIntLiteral()_ is executed. If it is a direct address (the value is in a register or on the stack), _translateLoadIntWithDirectAddressing()_ is executed. If it is an indirect address (the value is an out variable), _translateLoadIntWithIndirectAddressing()_ is executed.
+
+* _**translateLoadIntLiteral()**_: Generates assembler instructions to assign a constant value (a literal) to a register.If the value can be expressed in 12 bits, a **li** instruction is generated. If more than 12 bits are needed, two instructions are used: **lui** to load the 20 most significant and **addi** to add the less significant 12 bits.
+
+* _**translateLoadIntWithDirectAddressing()**_: Generates instructions to load the value of a basic type variable. If the variable is stored in stack memory, the **lw** instruction is used. If it is stored in a register, it is not necessary to load the value.
+
+* _**translateLoadIntWithIndirectAddressing()**_: Generates the instructions to load the value of an out variable (a reference). If the reference is stored in a register, an **lw** instruction is used. If the reference is stored on the stack, a **ld** instruction followed of a **lw** instruction are required.
+
+* _**translateStoreIntValue()**_: Generates instructions for storing a value contained in a register to a variable. In this case, we can find two types of addressing: direct and indirect. In the first case, the _translateStoreIntWithDirectAddressing()_ method is used. In the second case, _translateStoreIntWithIndirectAddressing()_ is used.
+
+* _**translateStoreIntWithDirectAddressing()**_: Stores the value contained in a register in the position assigned to a basic type variable. To do this, use a **sw** instruction.
+
+* _**translateStoreIntWithIndirectAddressing()**_: Stores the value contained in a register in the position assigned to an out variable. To do this, it uses an **ld** instruction to obtain the reference address, followed by a **sw** instruction to store the value.
+
+Once the auxiliary functions used in steps (1) and (3) have been discussed, we will explain how each intermediate code instruction is translated into assembler, assuming that both the operands and the result are stored in processor registers.
+
+* _**LABEL**_: Translated as a label in assembly with the same identifier.
+
+* _**ASSIGN**_: Generates a load followed by a store.
+
+* _**ADD**_: Uses the **add** assembly instruction.
+
+* _**SUB**_: Uses the **sub** assembly instruction.
+
+* _**MUL**_: Uses the **mul** assembly instruction.
+
+* _**DIV**_: Uses the **div** assembly instruction..
+
+* _**MOD**_: To calculate the modulus, i.e., the remainder of the integer division, the **rem** instruction is used.
+
+* _**INV**_: Uses the **neg** assembly instruction.
+
+* _**AND**_: Logical conjunction is calculated with the **and** instruction.
+
+* _**OR**_: Logical disjunction is calculated with the **or** instruction.
+
+* _**NOT**_: Logical negation is calculated with the **not** instruction.
+
+* _**JMPEQ**_: To perform a conditional jump based on equality between two registers, the **beq** instruction is used.
+
+* _**JMPNE**_: The conditional jump based on inequality between two registers is performed with **bne**.
+
+* _**JMPGT**_: Tthe conditional jump "greater than," the **bgt** instruction is used.
+
+* _**JMPGE**_: For the conditional jump "greater than or equal," the **bge** instruction is used.
+
+* _**JMPLT**_: For the "less than" conditional jump, the **blt** instruction is used.
+
+* _**JMPLE**_: The "less than or equal" conditional jump is generated with the **ble** instruction.
+
+* _**JUMP**_: The unconditional jump is generated with the **b** instruction.
+
+* _**JMP1**_: For the jump conditional on a value being true, the **bnez** instruction is used.
+
+* _**PARAM**_: To store a value as a parameter at the index position, it is addressed as sp + index and stored with **sw** or **sd** instructions.
+
+* _**PRECALL**_: This instruction was used to notify of an upcoming procedure call by indicating the number of parameters in the call. The instruction stores the number of basic type parameters and the number of out type parameters. This is translated by modifying the _sp_ (stack pointer) register to reserve space for these parameters. As stack memory grows downward, updating _sp_ consists of subtracting the indicated space.
+
+* _**CALL**_: This instruction indicates the procedure being called. To jump to the callee procedure, the **jal** instruction is executed. Upon return from the call, the _sp_ register is updated, freeing up the space reserved for the call parameters.
+
+* _**ENDP**_: The end-of-procedure instruction is translated as a jump to the procedure's return label. The code that develops the return of the procedure is written from that label.
+
+* _**POINTER**_: Stores the position of a variable (its reference) as the value of another variable.
