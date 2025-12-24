@@ -229,3 +229,82 @@ The following is an example of a lexical specification:
 ```
 
 The tool has more advanced features at the lexical level (such as the introduction of actions or lexical state changes) but these are not necessary for the development of the URIUM compiler.
+
+## Syntactic and semantic specifications in JavaCC
+
+The syntactic specification of the grammar is described after the lexical specification (in reality, the lexical and syntactic definitions can be mixed, but it is much clearer if they are defined in an orderly fashion). This specification corresponds to the definition of the rules associated with each non-terminal symbol in the grammar. The basic syntax of a syntactic statement is as follows:
+
+```
+  type symbol ( parameters ) throws Exception1, Exception2 :
+  {
+    Java code
+  }
+  {
+     EBNF_definition
+  }
+```
+
+JavaCC is based on recursive top-down parsing. In this type of parsing, each non-terminal symbol generates a function. The header of the syntax declaration corresponds to the header of the function associated with the described non-terminal symbol. The type refers to the data type that the function returns, which can be either a simple data type (including void if the function returns nothing) or an object of a specific class. The identifier corresponds to the name of the non-terminal symbol, which matches the name of the associated function. The parameter list refers to the parameters used in the function call and is described in the same way as in a Java method. The throws clause is optional and indicates the exceptions that the function can throw (in addition to ParseException, which JavaCC includes by default). The Java code that follows the header of the declaration is included verbatim in the generated function and is typically used to declare the variables that will be used within the function.
+
+The EBNF description of the rule allows the use of all operations in this format: disjunction (using the character ‘|’), closure (following the format ‘(‘ expression ‘)’* ), positive closure (with the format ‘(‘ expression ‘)’+ ), and optionality (using ‘[‘ expression ‘]’ ). To refer to terminal symbols, that is, tokens, the expression ‘<‘ token_name ‘>’ is used. To refer to non-terminal symbols, the expression identifier(parameter_list) is used; that is, a call to the function associated with the non-terminal symbol is introduced.
+
+As we've discussed, the functions associated with terminal symbols can return a value of any valid type in Java. Terminal symbols themselves return a value of type Token. These values ​​can be assigned to variables as follows:
+
+```
+  variable = <TOKEN_ID>
+  variable = symbol(parameters)
+```
+
+These variables must have been declared in the Java block included at the beginning of the syntax declaration. The EBNF specification of a non-terminal symbol may include code blocks that will be included in the function associated with the symbol. These blocks typically contain calls to semantic checks and semantic actions included in the second section of the ".jj" file. The following is an example of a grammar rule definition:
+
+```
+  FunctionDeclaration FunctionDecl(LibraryDeclaration library) :
+  {
+    int acc;
+    int type;
+    Token tid;
+    Variable arg;
+    Vector<Variable> args = new Vector<Variable>();
+    BlockStatement body;
+  }
+  {
+    acc = Access()
+    type = FunctionType()
+    tid = <IDENTIFIER>
+    <LPAREN>
+    [
+      arg=Argument(library) { args.addElement(arg); }
+      ( <COMMA> arg=Argument(library) { args.addElement(arg); } )*
+    ]
+    <RPAREN>
+    {
+      verifyNonDuplicatedFunction(library,tid,args);
+    }
+    body = FunctionBody(library)
+    {
+      return new FunctionDeclaration(acc,type,tid,args,body);
+    } 
+  }
+```
+
+Regarding error handling, JavaCC uses two types of exceptions: _TokenMgrError_ and _ParseException_. The Java language distinguishes between errors and exceptions. Errors are subclasses of the _Error_ class and describe serious problems from which recovery is not expected, and the Java compiler is not required to handle them. Exceptions, on the other hand, are subclasses of the _Exception_ class and describe failures from which recovery might be possible, so the compiler requires them to be handled in the code.
+
+The JavaCC tool assumes that a correct lexical specification should cover all possibilities in the input, so it describes lexical errors as mistakes that it stores in objects of the _TokenMgrError_ class. If this mistake is not caught, the parser writes a message describing the lexical error encountered and the position (line and column) in the input file where it occurred.
+
+Syntax errors are treated as exceptions and stored in objects of the _ParseException_ class. If these exceptions are not handled, the parser ends up writing a message such as “_Encountered ..., Was expecting one of ..._” and reporting the position in the input file where the error occurred.
+
+All syntactic specifications described in EBNF notation can generate both lexical errors and syntactic exceptions. A rule described as “_type symbol() :_” generates a Java method with the header “_type symbol() throws ParseException_”. Given that code added to semantic actions can cause new exceptions of different types, JavaCC incorporates the ability to declare these exceptions in the header of definitions. Exceptions declared in this way are added to _ParseException_ in the header of the Java method associated with the output in the parser code generated by the tool. The use of new exceptions is very useful for describing semantic errors.
+
+Error handling is not limited to simply detecting and reporting errors. JavaCC employs a technique that allows errors to be captured and handled, enabling the parser to recover from these errors using synchronization techniques. This technique is based on the use of _try-catch_ blocks in EBNF specifications, in a way very similar to that used in Java. The following example illustrates the syntax of these try-catch blocks.
+
+```
+  void Statement() :
+  {}
+  {
+    try { ( IfStatement() | WhileStatement() | ForStatement() ) }
+    catch(ParseException e) { catchError(e); skipTo(SEMICOLON); }
+    catch(TokenMgrError e) { catchError(e); skipTo(SEMICOLON); }
+  }
+```
+
+As you can see in the example, try blocks can include an EBNF specification just as we've been using them. These blocks function similarly to Java. The EBNF specification produces code that can generate different types of exceptions. If one of these exceptions occurs, it can be caught by catch blocks and handled within them. Generally, catch blocks store the error in an internal list and execute a synchronization function.
