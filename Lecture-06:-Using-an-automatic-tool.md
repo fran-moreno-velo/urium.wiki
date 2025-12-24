@@ -164,3 +164,68 @@ We will briefly explain the meaning of some of the tool's options. For a more de
 * The UNICODE_INPUT option is used to create parsers that accept Unicode files as input. By default, it is assumed that the input files to be parsed are in ASCII format.
 
 * The IGNORE_CASE option is used for languages ​​that are case-independent (such as SQL, for example).
+
+## Lexical specifications in JavaCC
+
+The lexical specification of a grammar defined in JavaCC is entered in the third section of the ".jj" input files used by the tool. This lexical section begins after the PARSER_END clause and consists of a set of definitions that describe the lexical categories used in the grammar to be parsed.
+
+The basic syntax of a lexical definition in JavaCC is as follows:
+
+```
+  DEFINITION : {
+       regular-expression
+     | regular-expression
+     | ...
+  }
+```
+
+The JavaCC tool offers four types of lexical definitions:
+
+* TOKEN: defines a set of lexical categories (tokens) that will be returned to the syntactic analyzer.
+
+* SKIP: defines a set of lexical categories that will be filtered by the lexical analyzer, that is, they will not be sent to the syntactic analyzer.
+
+* SPECIAL_TOKEN: defines a set of lexical categories that will not be sent directly to the syntactic analyzer, but will be added to the specialToken field of the next lexical category to be sent.
+
+* MORE: defines a set of regular expressions that do not generate a lexical category, but are added as a prefix to the lexeme of the next recognized lexical category.
+
+JavaCC offers four ways to describe a regular expression:
+
+```
+   regular-expression ::= "string"
+   regular-expression ::= < identifier : complex-regular-expression >
+   regular-expression ::= < identifier >
+   regular-expression ::= < EOF > 
+```
+
+The first method is used to define constant patterns, for example "/*" to start a comment or "\n" to indicate a line break. This type of expression does not assign an identifier to the regular expression, so it is usually used in definitions of type SKIP or MORE.
+
+The second method is used to describe complex regular expressions and assign them an identifier. This format is commonly used in TOKEN and SPECIAL_TOKEN definitions. If the identifier begins with the # symbol, then the regular expression does not define a lexical category (a token), but is considered an auxiliary definition that can be used in other regular expressions.
+
+The last two ways of describing a regular expression represent a reference to other regular expressions. The third way represents a reference to a regular expression defined elsewhere, while the last way refers to the special end-of-entry symbol.
+
+Complex regular expressions can contain strings of characters (e.g., "**import**"), lists of characters in square brackets (e.g., **["a"-"z","A"-"Z","0"-"9"]**), references to other regular expressions (e.g., **\<DIGIT\>**), as well as closure operators (e.g., **(\<DIGIT\>)\***), positive closure (e.g., **(\<DIGIT\>)+**), disjunctions (e.g., **("import" | "IMPORT")**), and optionality (e.g., **(\<DIGIT\>)?**). ​​To represent any character except a few, ~ is used (e.g., **~["\\"]** represents any character other than a backslash).
+
+The following is an example of a lexical specification:
+
+```
+  TOKEN:  {
+      <PLUS: "+">
+  |   <MINUS: "-">
+  |   <PROD: "*">
+  |   <DIV: "/">
+  |   <LPAREN: "(">
+  |   <RPAREN: ")">
+  |   <NUMBER: (["0"-"9"])+ ( "." (["0"-"9"])* )? (<EXPONENT>)? >
+  |   < #EXPONENT: ["e","E"] (["+","-"])? (["0"-"9"])+ >
+ }      
+        
+  SKIP: {
+      " "
+  |   "\n"
+  |   "\r"
+  |   "\t"
+ }
+```
+
+The tool has more advanced features at the lexical level (such as the introduction of actions or lexical state changes) but these are not necessary for the development of the URIUM compiler.
