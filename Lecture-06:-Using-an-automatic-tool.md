@@ -431,3 +431,267 @@ The URIUM lexical specification uses the SKIP type to define language whitespace
 
 This lexical specification is used in the two semantic analyzers included in the compiler: **UriumHeaderParser** and **UriumBodyParser**.
 
+## Semantic specification for the first parsing pass of the URIUM compiler in JavaCC
+
+As described in previous lectures, the URIUM compiler performs parsing in two steps. The first step is performed using a parser called **UriumHeaderParser**. The goal of this first step is to obtain the declarations of the procedures defined in the parsed file without parsing the bodies of these procedures. The result is a data structure called **urium.ast.struct.LibraryDeclaration**, which contains the list of procedures described in the file. The compiler runs the **UriumHeaderParser** on the file "_Main.ur_" and all files imported from it, storing the resulting **urium.ast.struct.LibraryDeclaration** objects in the symbol table (**urium.ast.struct.SymbolTable**).
+
+The **UriumHeaderParser.jj** file defines the parser responsible for performing the first pass. The contents of this file are divided into the four sections discussed earlier. The second section includes the parser name declaration and a set of fields and methods that handle semantic checks, semantic actions, and error synchronization. The contents of this section of the **UriumHeaderParser.jj** file are shown below.
+
+```
+PARSER_BEGIN(UriumHeaderParser)
+
+  package urium.parserjj;
+
+  import urium.ast.*;
+  import urium.ast.struct.*;
+  import java.util.Vector;
+
+  public class UriumHeaderParser {
+
+    /**
+    * Error count
+    */
+    private int errorCount;
+
+    /**
+    * Error message
+    */
+    private String errorMsg;
+
+    /**
+    * Method to parse an Urium file
+    */
+    public LibraryDeclaration parse(String libname) 
+    {
+      this.errorCount = 0;
+      this.errorMsg = "";
+      try
+      {
+        LibraryDeclaration library = parseCompilationUnit(libname);
+        return library;
+      }
+      catch(Throwable e)
+      {
+        catchError(e);
+        return null;
+      }
+    }
+
+    /**
+    * Gets the number of errors in the analysis
+    */
+    public int getErrorCount()
+    {
+      return this.errorCount;
+    }
+
+    /**
+    * Get the error message of the analysis
+    */
+    public String getErrorMsg()
+    {
+       return this.errorMsg;
+    }
+
+    //----------------------------------------------------------------//
+    // Semantic checks                                                //
+    //----------------------------------------------------------------//
+
+    /**
+    * Stores a parse error
+    */
+    private void catchError(Throwable ex)
+    {
+      this.errorCount++;
+      this.errorMsg += ex.toString();
+    }
+
+    /**
+    * Checks that the library name corresponds to the source file name 
+    */
+    private boolean verifyLibraryName(Token tk, String name,
+                                      LibraryDeclaration library)
+    {
+      if(!name.equals(library.getName()))
+      {
+        int errorcode = SemanticException.LIBRARY_NAME_EXCEPTION;
+        catchError(new SemanticException(errorcode,tk));
+        return false;
+      }
+      return true;
+    }
+
+    /**
+    * Checks that a certain procedure has not been previously defined in the library
+    */
+    private boolean verifyNonDuplicatedProcedure(Token tk, Procedure proc,
+                                                 LibraryDeclaration library)
+    {
+      DataType[] type = proc.getArgumentTypes();
+      Procedure dup = library.getAnyProcedure(tk.image,type);
+      if(dup != null)
+      {
+        int errorcode = SemanticException.DUPLICATE_PROCEDURE_EXCEPTION;
+        catchError(new SemanticException(errorcode,tk));
+        return false;
+      }
+      return true;
+    }
+
+    /**
+    * Checks that an argument name is not duplicated
+    */
+    private boolean verifyNonDuplicatedArgument(Token tk, Vector<Variable> arguments)
+    {
+      boolean duplicated = false;
+      for(Variable var: arguments) if(var.equals(tk.image)) duplicated = true;
+      if(duplicated)
+      { 
+        int errorcode = SemanticException.DUPLICATE_ARGUMENT_EXCEPTION;
+        catchError(new SemanticException(errorcode,tk));
+        return false;
+      }
+      return true;
+    }
+
+    //----------------------------------------------------------------//
+    // Semantic actions                                               //
+    //----------------------------------------------------------------//
+
+    /**
+    * Semantic action that creates a procedure in a library
+    */
+    private void actionLibraryProcedure(int acc, Token tid, Vector<Variable> arguments,
+                                        LibraryDeclaration library)
+    {
+      Procedure proc = new Procedure(acc, tid.image, library.getName());
+      proc.addArgumentList(arguments);
+      if(!verifyNonDuplicatedProcedure(tid,proc,library)) return;
+      library.addProcedure(proc); 
+    }
+
+    /**
+    * Semantic action that adds an argument to an argument list
+    */
+    private void actionAddArgument(DataType type, Token tk, Vector<Variable> arguments)
+    {
+      if(!verifyNonDuplicatedArgument(tk,arguments)) return;
+      arguments.add(new Variable(type, tk.image) );
+    }
+  }
+
+  PARSER_END(UriumHeaderParser)
+```
+
+The final section includes the syntactic/semantic description of the URIUM grammar. The definitions are based on the URIUM EBNF grammar presented in Lecture 02. Since we are only parsing the procedure headers and not the body, the ProcedureBody symbol has been replaced by a function that consumes tokens by counting the number of opening and closing curly braces to detect the end of the code block for each procedure. An excerpt from the syntactic/semantic section of the **UriumHeaderParser.jj** file is shown below.
+
+```
+/**************************************************************/
+  /*             SYNTACTIC DESCRIPTION STARTS HERE              */
+  /**************************************************************/
+
+  /**
+   * Parses the full content of a source file
+   *
+   * CompilationUnit ::= (InportClause)* UriumDecl
+   */
+  LibraryDeclaration parseCompilationUnit(String name):
+  {
+    LibraryDeclaration library = new LibraryDeclaration(name);
+
+    int[] lsync = { };
+    int[] rsync = { EOF };
+  }
+  { 
+    try
+    {
+      ( parseImportClause(library) )*
+      parseUriumDecl(library)
+      <EOF>
+    }
+    catch(Exception ex)
+    {
+      catchError(ex);
+      skipTo(lsync,rsync);
+    }
+    {
+      return library;
+    }
+  }
+
+  /**
+   * Parses an import clause
+   *
+   * ImportClause ::= <IMPORT> <IDENTIFIER> (<DOT> <IDENTIFIER>)* 
+   *                  (<AS> <IDENTIFIER>)? <SEMICOLON> 
+   */
+  void parseImportClause(LibraryDeclaration library):
+  {
+    Token tid;
+    String name;
+    String alias = null;
+
+    int[] lsync = { SEMICOLON };
+    int[] rsync = { IMPORT, LIBRARY, NATIVE };
+  }
+  {
+    try
+    {
+      <IMPORT>
+      tid = <IDENTIFIER>
+      {
+        name = tid.image;
+      }
+      (<DOT> tid = <IDENTIFIER> { name += "."+tid.image; } )*
+      (<AS> tid = <IDENTIFIER> { alias = tid.image; })?
+      <SEMICOLON>
+      {
+        if(alias == null) alias = name;
+        library.addImportedLibrary(alias,name);
+      } 
+    }
+    catch(Exception ex)
+    {
+      catchError(ex);
+      skipTo(lsync,rsync);
+    }
+  }
+  
+  ...
+  
+  
+  JAVACODE
+  void parseProcedureBody()
+  {
+    Token tk = getNextToken(); // Consumes the first brace 
+    int level = 1;
+    while(level != 0)
+    {
+      tk = getNextToken();
+      if(tk.kind == EOF) break;
+      else if(tk.kind == LBRACE) level ++;
+      else if(tk.kind == RBRACE) level --;
+    }
+  }
+
+  JAVACODE
+  void skipTo(int[] left, int[] right)
+  {
+    Token prev = getToken(0);
+    Token next = getToken(1);
+    boolean flag = false;
+    if(prev.kind == EOF || next.kind == EOF) flag = true;
+    for(int i=0; i<left.length; i++) if(prev.kind == left[i]) flag = true;
+    for(int i=0; i<right.length; i++) if(next.kind == right[i]) flag = true;
+    
+    while(!flag)
+    {
+      getNextToken();
+      prev = getToken(0);
+      next = getToken(1);
+      if(prev.kind == EOF || next.kind == EOF) flag = true;
+      for(int i=0; i<left.length; i++) if(prev.kind == left[i]) flag = true;
+      for(int i=0; i<right.length; i++) if(next.kind == right[i]) flag = true;
+    }
+  }
+```
