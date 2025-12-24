@@ -586,7 +586,7 @@ PARSER_BEGIN(UriumHeaderParser)
 The final section includes the syntactic/semantic description of the URIUM grammar. The definitions are based on the URIUM EBNF grammar presented in Lecture 02. Since we are only parsing the procedure headers and not the body, the ProcedureBody symbol has been replaced by a function that consumes tokens by counting the number of opening and closing curly braces to detect the end of the code block for each procedure. An excerpt from the syntactic/semantic section of the **UriumHeaderParser.jj** file is shown below.
 
 ```
-/**************************************************************/
+  /**************************************************************/
   /*             SYNTACTIC DESCRIPTION STARTS HERE              */
   /**************************************************************/
 
@@ -694,4 +694,227 @@ The final section includes the syntactic/semantic description of the URIUM gramm
       for(int i=0; i<right.length; i++) if(next.kind == right[i]) flag = true;
     }
   }
+```
+
+## Semantic specification for the second parsing pass of the URIUM compiler in JavaCC
+
+The file **UriumBodyParser.jj** defines the parser that performs the second phase of the analysis. The second section of this specification file declares the parser's name and includes the methods that perform the semantic checks and semantic actions. These checks and actions are essentially the same as those described in Lecture 05, where this parser was programmed by hand. A summary of this section's contents follows.
+
+```
+  PARSER_BEGIN(UriumBodyParser)
+
+  package urium.parserjj;
+
+  import java.util.Vector;
+  import urium.ast.*;
+  import urium.ast.expression.*;
+  import urium.ast.statement.*;
+  import urium.ast.struct.*;
+
+  public class UriumBodyParser {
+
+    //----------------------------------------------------------------//
+    // Private members                                                //
+    //----------------------------------------------------------------//
+
+    /**
+     * Error count
+     */
+    private int errorCount;
+
+    /**
+     * Error message
+     */
+    private String errorMsg;
+
+    //----------------------------------------------------------------//
+    // Public methods                                                 //
+    //----------------------------------------------------------------//
+
+    /**
+     * Method to parse an Urium file
+     */
+    public void parse(String name, SymbolTable symtab)
+    {
+      this.errorCount = 0;
+      this.errorMsg = "";
+      try
+      {
+        symtab.setActiveLibrary(name);
+        CompilationUnit(symtab);
+      }
+      catch(Exception e)
+      {
+        catchError(e);
+      }
+    }
+
+    /**
+     * Gets the number of errors in the analysis
+     */
+    public int getErrorCount()
+    {
+      return this.errorCount;
+    }
+
+    /**
+     * Get the error message of the analysis
+     */
+    public String getErrorMsg()
+    {
+      return this.errorMsg;
+    }
+
+    //----------------------------------------------------------------//
+    // Semantic checks                                                //
+    //----------------------------------------------------------------//
+
+    /**
+     * Stores a parse error
+     */
+    private void catchError(Throwable ex)
+    {
+      this.errorCount++;
+      this.errorMsg += ex.toString();
+    }
+
+    /**
+     * Checks that the statement to be added to a block is reachable
+     */
+    private boolean verifyReachableCode(Statement stm, BlockStatement block)
+    {
+      if(stm != null && block.returns() )
+      {
+        int errorcode = SemanticException.UNREACHABLE_CODE_EXCEPTION;
+        catchError(new SemanticException(errorcode,getToken(0)));
+        return false;
+      }
+      return true;
+    }
+
+    ...
+
+    //----------------------------------------------------------------//
+    // Semantic actions                                               //
+    //----------------------------------------------------------------//
+
+    /**
+     * Semantic action to add a statement to a block of statements.
+     */
+    private void actionAddStatement(BlockStatement block, Statement stm)
+    {
+      if(stm == null) return;
+      if(!verifyReachableCode(stm,block)) return;
+      block.addStatement(stm);
+    }
+  
+  
+    ...
+  
+  }
+  
+  PARSER_END(UriumBodyParser)
+```
+
+The last section of the **UriumBodyParser.jj** file contains the complete description of the URIUM EBNF grammar (as presented in Lecture 02). The semantic description is dedicated to generating the abstract syntax tree structures that store the statements and expressions used in the function bodies. The definitions of some of the grammar symbols included in this parser are shown below.
+
+```
+  /**************************************************************/
+  /*             SYNTACTIC DESCRIPTION STARTS HERE              */
+  /**************************************************************/
+
+  /**
+   * Parses the full content of a source file
+   *
+   * CompilationUnit ::= (InportClause)* UriumDecl
+   */
+  void CompilationUnit(SymbolTable symtab):
+  {}
+  { 
+    ( ImportClause() )*
+    UriumDecl(symtab)
+  }
+
+  ...
+
+  /**************************************************************/
+  /*            STATEMENT DESCRIPTIONS STARTS HERE              */
+  /**************************************************************/
+
+  /**
+   * Parses a language statement
+   *
+   * Statement ::= Decl | IdStm | IfStm | WhileStm | EndpStm | NoStm | BlockStm
+   */
+  Statement parseStatement(SymbolTable symtab) :
+  {
+    Statement stm = null;
+
+    int[] lsync = { SEMICOLON };
+    int[] rsync = { INT, CHAR, BOOLEAN, IF, WHILE, ENDP, RBRACE};
+  }
+  {
+    try
+    {
+      (
+        stm = parseDecl(symtab)
+      | stm = parseIdStm(symtab)
+      | stm = parseIfStm(symtab)
+      | stm = parseWhileStm(symtab)
+      | stm = parseEndpStm(symtab)
+      | stm = parseNoStm(symtab)
+      | stm = parseBlockStm(symtab)
+      )
+    }
+    catch(Exception ex)
+    {
+      catchError(ex);
+      skipTo(lsync,rsync);
+    }
+    {
+      return stm;
+    } 
+  }
+
+  ...
+
+  /**************************************************************/
+  /*             EXPRESSION DESCRIPTIONS STARTS HERE            */
+  /**************************************************************/
+
+  /**
+   * Parses an expression (considering the OR operator as the lowest priority)
+   *
+   * Expr ::= AndExpr ( <OR> AndExpr )*
+   */
+  Expression parseExpr(SymbolTable symtab) :
+  {
+    Expression exp = null;
+    Expression exp2;
+    Token tk;
+
+    int[] lsync = { };
+    int[] rsync = { SEMICOLON, COMMA, RPAREN };
+  }
+  {
+    try
+    {
+      exp = parseAndExpr(symtab)
+      (
+        tk = <OR>
+        exp2 = parseAndExpr(symtab)
+        { exp = actionOrExpression(tk, exp, exp2); }
+      )*
+    }
+    catch(Exception ex)
+    {
+      catchError(ex);
+      skipTo(lsync,rsync);
+    }
+    {
+      return exp;
+    }
+  }
+  
+  ...
 ```
