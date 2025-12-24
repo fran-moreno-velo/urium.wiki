@@ -308,3 +308,126 @@ Error handling is not limited to simply detecting and reporting errors. JavaCC e
 ```
 
 As you can see in the example, try blocks can include an EBNF specification just as we've been using them. These blocks function similarly to Java. The EBNF specification produces code that can generate different types of exceptions. If one of these exceptions occurs, it can be caught by catch blocks and handled within them. Generally, catch blocks store the error in an internal list and execute a synchronization function.
+
+## Lexical specification of URIUM in JavaCC
+
+Lexical specification in JavaCC relies on the use of regular expressions to describe the lexical categories included in the grammar to be parsed. The tool uses this description to internally calculate the Finite Automaton associated with each lexical category and develop the tokenizer based on these finite automata. This simplifies the compiler programmer's task by eliminating the need for manual calculation of these automata.
+
+The URIUM lexical specification uses the SKIP type to define language whitespace and comments (which are therefore filtered by the lexical analyzer) and the TOKEN type to describe the lexical categories used in the grammar. These categories include language keywords, identifiers, integer and char literals, and URIUM separators and operators. MORE or SPECIAL_TOKEN expressions are not required. The URIUM lexical definition, using the JavaCC tool format, is detailed below.
+
+```
+/* WHITE SPACE */
+
+  SKIP :
+  {
+    " "
+  | "\t"
+  | "\n"
+  | "\r"
+  | "\f"
+  }
+
+  /* COMMENTS */
+
+  SKIP :
+  {
+    <SINGLE_LINE_COMMENT: "//" ( ~["\n","\r"] )* ("\n" | "\r" | "\r\n") >
+  |
+    <MULTI_LINE_COMMENT: "/*" ( ~["*"] | ("*")+ ~["*","/"] )* ("*")+ "/" >
+  }
+
+  /* RESERVED WORDS */
+
+  TOKEN :
+  {
+    < AS: "as" >
+  | < BOOLEAN: "boolean" >
+  | < CHAR: "char" >
+  | < ELSE: "else" >
+  | < ENDP: "endp" >
+  | < FALSE: "false" >
+  | < IF: "if" >
+  | < IMPORT: "import" >
+  | < INT: "int" >
+  | < LIBRARY: "library" >
+  | < NATIVE: "native" >
+  | < OUT: "out" >
+  | < PRIVATE: "private" >
+  | < PROC: "proc" >
+  | < PUBLIC: "public" >
+  | < TRUE: "true" >
+  | < WHILE: "while" >
+  }
+
+  /* LITERALS */
+
+  TOKEN :
+  {
+    < INTEGER_LITERAL: ( <DECIMAL_LITERAL> | <HEX_LITERAL> | 
+                         <OCTAL_LITERAL> | <BINARY_LITERAL> ) >
+  |
+    < #DECIMAL_LITERAL: ["1"-"9"] (["0"-"9"])* >
+  |
+    < #HEX_LITERAL: "0" ["x","X"] (["0"-"9","a"-"f","A"-"F"])+ >
+  |
+    < #OCTAL_LITERAL: "0" (["0"-"7"])* >
+  |
+    < #BINARY_LITERAL: "0" ["b","B"] (["0"-"1"])+ >
+  |
+    < CHAR_LITERAL:
+      "'"
+      ( (~["'","\\","\n","\r"])
+      | ("\\" ( ["n","t","b","r","f","\\","'","\""]
+               | ["0"-"7"] ( ["0"-"7"] )?
+               | ["0"-"3"] ["0"-"7"] ["0"-"7"]
+              )
+        )
+      )
+      "'"
+    >
+  }
+
+  /* IDENTIFIERS */
+
+  TOKEN :
+  {
+    < IDENTIFIER: ["a"-"z","A"-"Z","_"] ( ["a"-"z","A"-"Z","0"-"9","_"] )* >
+  }
+
+  /* SEPARATORS */
+
+  TOKEN :
+  {
+    < LPAREN: "(" >
+  | < RPAREN: ")" >
+  | < LBRACE: "{" >
+  | < RBRACE: "}" >
+  | < SEMICOLON: ";" >
+  | < COMMA: "," >
+  | < DOT: "." >
+  }
+
+  /* OPERATORS */
+
+  TOKEN :
+  {
+    < ASSIGN: "=" >
+  | < EQ: "==" >
+  | < LE: "<=" >
+  | < GT: ">" >
+  | < LT: "<" >
+  | < GE: ">=" >
+  | < NE: "!=" >
+  | < OR: "||" >
+  | < AND: "&&" >
+  | < NOT: "!" >
+  | < PLUS: "+" >
+  | < MINUS: "-" >
+  | < PROD: "*" >
+  | < DIV: "/" >
+  | < MOD: "%" >
+  }
+```
+
+This lexical specification is used in the two semantic analyzers included in the compiler: **UriumHeaderParser** and **UriumBodyParser**.
+
