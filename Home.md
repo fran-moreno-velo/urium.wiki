@@ -8,6 +8,20 @@ In compiler design courses, it's common to use the code of a particular compiler
 
 ## Syllabus
 
+### [Lecture 00: The URIUM programming language](https://github.com/fran-moreno-velo/urium/wiki/Lecture-00:-The-URIUM-programming-language)
+### [Lecture 01: Lexical analyzer](https://github.com/fran-moreno-velo/urium/wiki/Lecture-01:-Lexical-analyzer)
+### [Lecture 02: Syntactic analyzer](https://github.com/fran-moreno-velo/urium/wiki/Lecture-02:-Syntactic-analyzer)
+### [Lecture 03: The Abstract Syntax Tree](https://github.com/fran-moreno-velo/urium/wiki/Lecture-03:-The-Abstract-Syntax-Tree)
+### [Lecture 04: Semantic analysis - Header parser](https://github.com/fran-moreno-velo/urium/wiki/Lecture-04:-Semantic-analysis-%E2%80%90-Header-parser)
+### [Lecture 05: Semantic analysis - Body parser](https://github.com/fran-moreno-velo/urium/wiki/Lecture-05:-Semantic-analysis-%E2%80%90-Body-parser)
+### [Lecture 06: Using an automatic tool](https://github.com/fran-moreno-velo/urium/wiki/Lecture-06:-Using-an-automatic-tool)
+### [Lecture 07: Intermediate code generation](https://github.com/fran-moreno-velo/urium/wiki/Lecture-07:-Intermediate-code-generation)
+### [Lecture 08: Backend for MIPS32 emulator](https://github.com/fran-moreno-velo/urium/wiki/Lecture-08:-Backend-for-MIPS32-emulator)
+### [Lecture 09: Backend for MS-Windows on Intel64](https://github.com/fran-moreno-velo/urium/wiki/Lecture-09:-Backend-for-MS%E2%80%90Windows-on-Intel64)
+### [Lecture 10: Backend for Linux on AMD64](https://github.com/fran-moreno-velo/urium/wiki/Lecture-10:-Backend-for-Linux-on-AMD64)
+### [Lecture 11: Backend for RISC-V simulator](https://github.com/fran-moreno-velo/urium/wiki/Lecture-11:-Backend-for-RISC%E2%80%90V-simulator)
+### [Lecture 12: Backend for Linux on RISC-V](https://github.com/fran-moreno-velo/urium/wiki/Lecture-12:-Backend-for-Linux-on-RISC%E2%80%90V)
+
 ## Adaptations
 
 This syllabus is designed for a typical semester-long course. To achieve this, some lessons can be divided into several sessions. The course can be adapted by reducing the number of backends explained and dedicating more time to lessons related to the analysis phase. The proposed content corresponds to the practical part of the course. It is assumed that these sessions should be accompanied by theoretical sessions describing the fundamental principles underlying each stage of the compiler. Numerous manuals already exist that thoroughly cover this theoretical content. This course focuses on how to apply theoretical knowledge to a real-world program. The syntactic/semantic analysis chosen for developing the compiler is a top-down parsing method. The course can be modified to include a bottom-up parsing method (using the SLR or LALR algorithms), but manually programming these parsers becomes more complex.
