@@ -122,3 +122,108 @@ Some of the features of URIUM are the following:
 
   To program an application in URIUM, you must define a library called **Main** that must contain a public procedure called _main()_, which represents the entry point of execution. The application can consist of many other auxiliary libraries that are incorporated using import clauses.
 
+## Native libraries
+
+The URIUM language allows the inclusion of libraries declared as _native_. These libraries contain a set of precompiled procedures. This means that the URIUM compiler will not generate the assembly code for these procedures but will simply copy the existing code. This allows customization of the code for these procedures, including system calls that the compiler does not generate automatically. The URIUM distribution includes two native libraries (**urium.Console** and **urium.Program**) with their corresponding assembly code for the different platforms supported by the compiler.
+
+The **urium.Console** library includes procedures dedicated to managing data input and output to the text console. These procedures allow you to display data in different formats (characters, decimal integers, binary integers, hexadecimal integers) and read character and integer data.
+
+```
+/**
+ * Library of procedures for accessing the console
+ */
+native urium.Console {
+  
+  /**
+   * Writes a character to the console
+   */
+  public proc print(char c);
+
+  /**
+   * Writes an integer to the console
+   */
+  public proc print(int i);
+
+  /**
+   * Writes an integer to the console in binary format
+   */
+  public proc printBits(int i);
+
+  /**
+   * Writes an integer to the console in hexadecimal format
+   */
+  public proc printHex(int i);
+
+  /**
+   * Reads an integer from the console
+   */  
+  public proc readInt(out int i);
+
+  /**
+   * Read a character from the console
+   */
+  public proc readChar(out char c);
+ 
+}
+```
+
+The native library **urium.Program** contains procedures for accessing application call arguments. These procedures allow you to determine the number of arguments entered on the command line and access their values, whether integers or strings. Since URIUM does not support the string data type, the library provides a procedure for accessing strings that obtains the argument length and another that allows you to access each character of that argument. The library also contains the _exit()_ procedure to force the application to terminate.
+
+```
+ * Library of procedures for accessing application arguments
+ */
+native urium.Program {
+  
+  /**
+   * Gets the number of arguments
+   */
+  public proc getArgCount(out int argc);
+
+  /**
+   * Gets the length of the i-th argument
+   * (Returns -1 if it does not exist)
+   */
+  public proc getArgLength(int index, out int length);
+
+  /**
+   * Gets the i-th argument as an integer
+   * (Returns -1 if it does not exist or is not a number)
+   */
+  public proc getIntArg(int index, out int arg);
+
+  /**
+   * Gets the j-th character of the i-th argument
+   * (Returns '\0' if it does not exist)
+   */  
+  public proc getCharArg(int index, int pos, out char arg);
+
+  /**
+   * Ends the program execution
+   */
+  public proc exit(int code);
+ 
+}
+```
+
+## The URIUM compiler
+
+The URIUM compiler is located in the uriumc.jar file. To perform a compilation process, this file must be executed from a command line:
+
+```
+java -jar uriumc.jar options
+```
+
+The compiler's objective is to compile the _Main.ur_ file, which must contain the _main()_ procedure that starts the programmed application. The remaining imported libraries are then analyzed and compiled from this main library. By default, the working directory is the directory where the compilation command is executed, but this can be changed using the options. Imported libraries are also located in the working directory by default, but other search directories can be configured using the **-I** option. The code for precompiled libraries is searched for in the directories defined by the **-L** option. The compilation result is a file with the "_.s_" extension containing the assembly code that develops the programmed application. By default, the output file is named "_Application.s_", but this name can be changed using the **-o** option. The **-v** option can be used to instruct the compiler to generate files with a description of the intermediate code in text format. The platform for which the code is generated (the compiler's backend) is selected with specific options. The compiler supports the following options:
+
+* **Path**, indicates the working directory.
+* **-o Name**,indicates the name of the output file (without the ".s" extension).
+* **-I Path**, add a directory for searching imported files.
+* **-L Path**, adds a directory for searching pre-compiled libraries.
+* **-v**, indicates that intermediate code files should be generated (by default they will not be generated).
+* **-none_mips32**, choose the backend on the MIPS32 processor simulated with Qt-Spim.
+* **-win_x64**, choose the backend for the MS-Windows operating system on the Intel64 architecture.
+* **-linux_amd64**, choose the backend for the Linux operating system on the AMD64 architecture.
+* **-none_riscv**, choose the backend for the RISC-V processor simulated with RARS.
+* **-linux_riscv**, choose the backend for the Linux operating system on a RISC-V board.
+
+The URIUM distribution includes several examples, an "_include_" directory with the native library definitions, several directories with precompiled code for the native libraries on different platforms, and a "_Compilation\_scripts_" directory containing the compiler and versions of compilation, assembly, and linking scripts for the various supported platforms. To compile an example, the easiest way is to copy the compiler and compilation scripts for the desired platform into the example directory and run these scripts. On emulated platforms (MIPS32 and RISC-V), the result is an assembler file that can be loaded and executed in the corresponding simulator (Qt-Spim, RARS). On the MS-Windows platform, the generated file is assembled and linked using the ml64 assembler distributed by Microsoft. On the Linux operating system, the generated file is assembled with the as command and linked with the ld command to obtain the executable.
