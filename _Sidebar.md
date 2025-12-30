@@ -1,5 +1,5 @@
 # Contents
-### Lecture 00: Presentation
+### Lecture 00: The URIUM language
 ### [Lecture 01: Lexical analyzer](https://github.com/fran-moreno-velo/urium/wiki/Lecture-01:-Lexical-analyzer)
 ### [Lecture 02: Syntactic analyzer](https://github.com/fran-moreno-velo/urium/wiki/Lecture-02:-Syntactic-analyzer)
 ### [Lecture 03: The Abstract Syntax Tree](https://github.com/fran-moreno-velo/urium/wiki/Lecture-03:-The-Abstract-Syntax-Tree)
